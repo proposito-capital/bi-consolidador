@@ -62,6 +62,9 @@ export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
 
 export const VERSOES_BI = [
+  { versao: '2026.12.01d', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
+    'Ativos em alerta: filtro "PL da conta" (ex.: só contas acima de R$ 100 mil), que vale para os totais, os quadros, a lista e o Excel.',
+  ] },
   { versao: '2026.12.01c', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
     'Nova aba "Ativos em alerta": contas com pelo menos um ativo Apex, APX, Carbyne, Contea ou Moma, por banker, da maior para a menor em PL, livres e com ativo, com o detalhe de cada ativo (valor e % do PL) e download em Excel.',
     'A planilha de posição passa a guardar o Assessor (banker) de cada conta.',

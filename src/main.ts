@@ -351,6 +351,17 @@ segmentado('#seg-situacao', v => { S.alerta.situacao = v as any; S.alerta.limite
 $('#sel-banker')?.addEventListener('change', e => { S.alerta.banker = (e.target as HTMLSelectElement).value; S.alerta.limite = 300; render(); });
 $('#busca-alerta')?.addEventListener('input', e => { S.alerta.busca = (e.target as HTMLInputElement).value; S.alerta.limite = 300; render(); });
 $('#btn-alerta-excel')?.addEventListener('click', () => exportarAlerta());
+$('#sel-pl-min')?.addEventListener('change', e => {
+  const sel = e.target as HTMLSelectElement;
+  let v = sel.value;
+  if (v === 'outro') {
+    const r = prompt('Mostrar só contas com PL acima de (R$):', S.alerta.plMin ? String(S.alerta.plMin) : '');
+    const n = r === null ? NaN : Number(r.replace(/[^\d,]/g, '').replace(',', '.'));
+    v = Number.isFinite(n) && n >= 0 ? String(Math.round(n)) : String(S.alerta.plMin);
+    if (!sel.querySelector(`option[value="${v}"]`)) sel.insertAdjacentHTML('beforeend', `<option value="${v}">Acima de R$ ${Number(v).toLocaleString('pt-BR')}</option>`);
+  }
+  S.alerta.plMin = Number(v) || 0; S.alerta.limite = 300; render();
+});
 $('#aba-alerta')?.addEventListener('click', e => {
   const t = e.target as HTMLElement;
   const b = t.closest('[data-banker]') as HTMLElement | null;

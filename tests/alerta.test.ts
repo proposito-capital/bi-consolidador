@@ -19,3 +19,23 @@ describe('Ativos em alerta (Apex, APX, Carbyne, Contea, Moma)', () => {
     expect(ehAtivoAlerta({ produto: 'RESGATE DE COTAS NO FUNDO CONTEA POTENZA FIC FIDC', receber: true })).toBe(false);
   });
 });
+
+import { S } from '../src/domain/state';
+import { contasAlerta } from '../src/components/views/alerta';
+describe('Filtro de PL da conta', () => {
+  it('só entram contas com PL acima do mínimo', () => {
+    S.campoValor = 'bruto';
+    S.posicoes = [
+      { conta: '1', nome: 'A', produto: 'CONTEA POTENZA FIC FIDC', bruto: 50000, liquido: 50000 },
+      { conta: '1', nome: 'A', produto: 'CDB', bruto: 150000, liquido: 150000 },
+      { conta: '2', nome: 'B', produto: 'CDB', bruto: 80000, liquido: 80000 },
+    ] as any;
+    S.alerta.plMin = 0;
+    expect(contasAlerta().length).toBe(2);
+    S.alerta.plMin = 100000;
+    const cs = contasAlerta();
+    expect(cs.map(c => c.conta)).toEqual(['1']);
+    expect(cs[0].pExp).toBeCloseTo(0.25, 6);
+    S.alerta.plMin = 0;
+  });
+});

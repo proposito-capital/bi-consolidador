@@ -248,6 +248,10 @@
         <label class="campo"><span class="rotulo">Banker</span><select id="sel-banker"></select></label>
         <div class="campo"><span class="rotulo">Situação</span>
           <span class="seg" id="seg-situacao"><button data-v="todas" aria-pressed="true">Todas</button><button data-v="com" aria-pressed="false">Com ativo em alerta</button><button data-v="livres" aria-pressed="false">Livres</button></span></div>
+        <label class="campo"><span class="rotulo">PL da conta</span><select id="sel-pl-min">
+          <option value="0">Qualquer valor</option><option value="50000">Acima de R$ 50 mil</option><option value="100000">Acima de R$ 100 mil</option>
+          <option value="250000">Acima de R$ 250 mil</option><option value="500000">Acima de R$ 500 mil</option><option value="1000000">Acima de R$ 1 milhão</option>
+          <option value="5000000">Acima de R$ 5 milhões</option><option value="10000000">Acima de R$ 10 milhões</option><option value="outro">Outro valor…</option></select></label>
         <label class="campo"><span class="rotulo">Buscar</span><input type="search" id="busca-alerta" placeholder="conta, nome ou ativo"></label>
         <button class="btn" id="btn-alerta-excel" style="align-self:flex-end">Baixar Excel</button>
       </div>

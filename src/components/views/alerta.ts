@@ -40,7 +40,7 @@ export function contasAlerta() {
     const exposto = somaLista(ativos, a => a.v);
     return { conta, nome: ps[0].clienteNome || ps[0].nome, banker: assessorDe(ps), pl, ativos, exposto, pExp: divPrecisa(exposto, pl || 1), com: ativos.length > 0 };
   });
-  return contas.sort((a, b) => b.pl - a.pl);
+  return contas.filter(c => !S.alerta.plMin || c.pl >= S.alerta.plMin).sort((a, b) => b.pl - a.pl);
 }
 
 function filtradas(todas: ReturnType<typeof contasAlerta>) {
@@ -61,12 +61,14 @@ export function renderAlerta() {
   document.querySelectorAll('#seg-situacao button').forEach(x => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === S.alerta.situacao)));
   const termos = $('#alerta-termos');
   if (termos) termos.innerHTML = TERMOS_ALERTA.map(t => `<span class="chip">${esc(t.toUpperCase())}</span>`).join('');
+  const plSel = $('#sel-pl-min') as HTMLSelectElement | null;
+  if (plSel) plSel.value = String(S.alerta.plMin);
 
   // Recorte do banker (KPIs e quadros seguem o banker escolhido; a situação e a busca filtram só a lista de contas)
   const doBanker = todas.filter(c => !S.alerta.banker || c.banker === S.alerta.banker);
   const com = doBanker.filter(c => c.com), plTot = somaLista(doBanker, c => c.pl), plCom = somaLista(com, c => c.pl), exp = somaLista(com, c => c.exposto);
   const k = $('#kpi-alerta');
-  if (k) k.innerHTML = kpi('Contas', inteiro(doBanker.length), `PL ${brlCurto(plTot)}`, brl(plTot)) +
+  if (k) k.innerHTML = kpi('Contas', inteiro(doBanker.length), `PL ${brlCurto(plTot)}${S.alerta.plMin ? ` • só PL acima de ${brlCurto(S.alerta.plMin)}` : ''}`, brl(plTot)) +
     kpi('Com ativo em alerta', inteiro(com.length), `${pct(divPrecisa(com.length, doBanker.length || 1), 1)} das contas • PL ${brlCurto(plCom)}`) +
     kpi('Livres', inteiro(doBanker.length - com.length), `PL ${brlCurto(plTot - plCom)}`) +
     kpi('Valor nos ativos em alerta', brlCurto(exp), `${pct(divPrecisa(exp, plTot || 1), 2)} do PL`, brl(exp));
@@ -123,6 +125,6 @@ export function exportarAlerta() {
     ws['!cols'] = cab.map(n => ({ wch: Math.max(12, n.length + 4) }));
     XLSX.utils.book_append_sheet(wb, ws, nome);
   }
-  XLSX.writeFile(wb, `Ativos_em_alerta${S.alerta.banker ? '_' + S.alerta.banker.split(' ')[0] : ''}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(wb, `Ativos_em_alerta${S.alerta.banker ? '_' + S.alerta.banker.split(' ')[0] : ''}${S.alerta.plMin ? '_PL_acima_' + S.alerta.plMin : ''}_${new Date().toISOString().slice(0, 10)}.xlsx`);
   registrar('Ativos em alerta baixado (Excel)', `${lista.length} contas${S.alerta.banker ? ' · ' + S.alerta.banker : ''}`);
 }

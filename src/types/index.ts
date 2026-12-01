@@ -126,7 +126,7 @@ export interface EstadoGlobal {
   ativo: string;
   ativoModo: 'um' | 'varios' | 'classe';
   classeAtivo: string;
-  alerta: { banker: string; situacao: 'todas' | 'com' | 'livres'; busca: string; limite: number };  // filtro do modo "Por classe": 'c:<classe>' ou 'e:<estratégia>'
+  alerta: { banker: string; situacao: 'todas' | 'com' | 'livres'; busca: string; limite: number; plMin: number };  // filtro do modo "Por classe": 'c:<classe>' ou 'e:<estratégia>'
   ativosSel: string[];
   alvo: number;
   minimo: number;
