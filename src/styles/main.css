@@ -491,3 +491,11 @@ table.conf td:nth-child(4) input { text-align: right; }
   .logo { height: 34px; }
   .mini-trilho { width: 70px; }
 }
+/* Ativos em alerta */
+#aba-alerta tr.al-linha { cursor: pointer; }
+#aba-alerta tr.al-linha:hover td { background: var(--surface-2); }
+#aba-alerta .al-seta { display: inline-block; width: 16px; color: var(--ink-2); }
+#aba-alerta tr.al-det > td { background: var(--surface-2); padding: 8px 12px 12px 28px; }
+#aba-alerta table.al-ativos { width: auto; min-width: 60%; }
+#aba-alerta table.al-ativos tr.tot td { font-weight: 700; border-top: 1px solid var(--border); }
+#aba-alerta tr.sel td { background: var(--surface-2); font-weight: 600; }

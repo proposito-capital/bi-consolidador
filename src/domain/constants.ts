@@ -62,6 +62,10 @@ export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
 
 export const VERSOES_BI = [
+  { versao: '2026.12.01c', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
+    'Nova aba "Ativos em alerta": contas com pelo menos um ativo Apex, APX, Carbyne, Contea ou Moma, por banker, da maior para a menor em PL, livres e com ativo, com o detalhe de cada ativo (valor e % do PL) e download em Excel.',
+    'A planilha de posição passa a guardar o Assessor (banker) de cada conta.',
+  ] },
   { versao: '2026.12.01b', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
     'O B.I. volta a ser o construído pela Propósito, agora no repositório da empresa (proposito-capital/bi-consolidador).',
     'Saem as funções que não fazem parte do B.I.: Políticas de investimento (e as telas de alocação e risco de crédito contra a política), Base de Clientes (CRM / plano de negócio), cockpit, Fund Guide, leitor do Relatório de Performance e os botões "Posição diária" / "Extrato fechado".',
@@ -108,3 +112,6 @@ export const VERSAO_BI = VERSOES_BI[0].versao;
 
 // "Ativo" que junta a conta corrente de cada conta (Ativo e alocação), como no print de saldos do BTG
 export const SALDO_CONTA = 'Saldo em conta';
+
+// Ativos em alerta (gestoras/emissores): conta com pelo menos um ativo cujo Produto ou Emissor (ou código sem hífen) contém um destes termos
+export const TERMOS_ALERTA = ['apex', 'apx', 'carbyne', 'contea', 'moma'];

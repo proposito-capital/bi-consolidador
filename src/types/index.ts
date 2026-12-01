@@ -27,6 +27,7 @@ export interface Posicao {
   intl?: boolean;
   prev?: boolean;
   tipoPlano?: string;
+  assessor?: string;  // banker responsável pela conta (coluna Assessor da planilha do BTG)
   usd?: number;
   cambio?: number;
   cambioData?: string | null;
@@ -124,7 +125,8 @@ export interface EstadoGlobal {
   buscaConta: string;
   ativo: string;
   ativoModo: 'um' | 'varios' | 'classe';
-  classeAtivo: string;  // filtro do modo "Por classe": 'c:<classe>' ou 'e:<estratégia>'
+  classeAtivo: string;
+  alerta: { banker: string; situacao: 'todas' | 'com' | 'livres'; busca: string; limite: number };  // filtro do modo "Por classe": 'c:<classe>' ou 'e:<estratégia>'
   ativosSel: string[];
   alvo: number;
   minimo: number;

@@ -21,6 +21,7 @@ export const S: EstadoGlobal = {
   ativo: '',
   ativoModo: 'um',
   classeAtivo: '',
+  alerta: { banker: '', situacao: 'todas', busca: '', limite: 300 },
   ativosSel: [],
   alvo: 0.05,
   minimo: 10000,

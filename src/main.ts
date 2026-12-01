@@ -55,6 +55,7 @@ import {
   exportarSimulacao
 } from './components/views/ativo';
 import { gerarRelatorio } from './components/views/diagnostico';
+import { renderAlerta, exportarAlerta } from './components/views/alerta';
 import { $, $$ } from './components/dom';
 import { esc, norm, clienteDaConta } from './components/formatters';
 
@@ -75,6 +76,7 @@ export function render() {
   if (S.aba === 'carteira') renderCarteira();
   if (S.aba === 'conta') renderConta();
   if (S.aba === 'ativo') renderAtivo();
+  if (S.aba === 'alerta') renderAlerta();
 }
 
 export function irPara(aba: string, rolar: boolean = true) {
@@ -343,6 +345,18 @@ $('#minimo')?.addEventListener('input', e => {
 $('#btn-exportar')?.addEventListener('click', () => exportarSimulacao());
 
 segmentado('#seg-modo-ativo', v => { S.ativoModo = v as any; render(); });
+
+// Ativos em alerta
+segmentado('#seg-situacao', v => { S.alerta.situacao = v as any; S.alerta.limite = 300; render(); });
+$('#sel-banker')?.addEventListener('change', e => { S.alerta.banker = (e.target as HTMLSelectElement).value; S.alerta.limite = 300; render(); });
+$('#busca-alerta')?.addEventListener('input', e => { S.alerta.busca = (e.target as HTMLInputElement).value; S.alerta.limite = 300; render(); });
+$('#btn-alerta-excel')?.addEventListener('click', () => exportarAlerta());
+$('#aba-alerta')?.addEventListener('click', e => {
+  const t = e.target as HTMLElement;
+  const b = t.closest('[data-banker]') as HTMLElement | null;
+  if (b) { S.alerta.banker = S.alerta.banker === b.dataset.banker ? '' : b.dataset.banker || ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (t.closest('#alerta-mais')) { S.alerta.limite += 300; render(); }
+});
 
 $('#sel-classe-ativo')?.addEventListener('change', e => { S.classeAtivo = (e.target as HTMLSelectElement).value; render(); });
 

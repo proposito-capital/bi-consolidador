@@ -9,7 +9,7 @@ export const COLUNAS: Record<string, string> = {
   'taxa compra': 'taxaCompra', 'taxa emissao': 'taxaEmissao', 'vencimento': 'vencimento',
   'quantidade': 'quantidade', 'valor bruto': 'bruto', 'ir': 'ir', 'iof': 'iof',
   'valor liquido': 'liquido', 'estrategia': 'estrategia', 'data': 'data', 'tipo plano': 'tipoPlano',
-  'grupo': 'grupo', 'grupo familiar': 'grupo', 'familia': 'grupo',
+  'grupo': 'grupo', 'grupo familiar': 'grupo', 'familia': 'grupo', 'assessor': 'assessor',
 };
 export const OBRIGATORIAS = ['conta', 'nome', 'mercado', 'sub mercado', 'valor bruto'];
 
@@ -89,6 +89,7 @@ export function montarPosicao(r: any): Posicao | null {
     data: data(r.data) || undefined,
     tipoPlano: texto(r.tipoPlano) || undefined,
     grupo: texto(r.grupo) || undefined,
+    assessor: texto(r.assessor) || undefined,
     instituicao: texto(r.instituicao) || 'BTG',
     usd: numero(r.usd) || undefined,
     cambio: numero(r.cambio) || undefined,
