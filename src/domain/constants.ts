@@ -62,6 +62,10 @@ export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
 
 export const VERSOES_BI = [
+  { versao: '2026.12.01e', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
+    'Planilha de posição de outra instituição (coluna "Instituição", ex.: debêntures privadas) entra ao lado da planilha do BTG, sem substituí-la.',
+    'Ativos em alerta: Rhino e ABM Partnership (devedores das debêntures privadas) também contam.',
+  ] },
   { versao: '2026.12.01d', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
     'Ativos em alerta: filtro "PL da conta" (ex.: só contas acima de R$ 100 mil), que vale para os totais, os quadros, a lista e o Excel.',
   ] },
@@ -117,4 +121,4 @@ export const VERSAO_BI = VERSOES_BI[0].versao;
 export const SALDO_CONTA = 'Saldo em conta';
 
 // Ativos em alerta (gestoras/emissores): conta com pelo menos um ativo cujo Produto ou Emissor (ou código sem hífen) contém um destes termos
-export const TERMOS_ALERTA = ['apex', 'apx', 'carbyne', 'contea', 'moma'];
+export const TERMOS_ALERTA = ['apex', 'apx', 'carbyne', 'contea', 'moma', 'rhino', 'abm partnership'];

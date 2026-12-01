@@ -164,9 +164,12 @@ export function macroMaisRecente(ext: ExtratoLido): string | null {
 
 export function incluirMacro(regs: any[], nomeArq: string) {
   const ds = regs.map(r => data(r.data)).filter(Boolean);
+  // Planilha no mesmo formato, mas de outra instituição (ex.: debêntures privadas): entra como fonte própria, ao lado da do BTG
+  const insts = [...new Set(regs.map(r => String(r.instituicao ?? '').trim()).filter(Boolean))];
+  const outra = insts.length > 0 && insts.every(i => norm(i) !== 'btg') ? insts.join(' + ') : null;
   adicionarFonte({
-    id: 'BTG',
-    inst: 'BTG',
+    id: outra ? 'POS|' + outra : 'BTG',
+    inst: outra || 'BTG',
     rotulo: `${new Set(regs.map(r => r.conta)).size} contas`,
     arquivo: nomeArq,
     registros: regs,

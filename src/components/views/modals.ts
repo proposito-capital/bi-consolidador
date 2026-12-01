@@ -411,7 +411,8 @@ export function abrirExtratos() {
   const btg = S.fontes.get('BTG');
   const grupos = new Map<string, any[]>();
 
-  for (const f of fs.filter(f => f.id !== 'BTG')) {
+  const planilhas = fs.filter(f => f.id.startsWith('POS|'));
+  for (const f of fs.filter(f => f.id !== 'BTG' && !f.id.startsWith('POS|'))) {
     const c = clienteDaConta(f.registros[0]?.conta);
     const fam = c?.familiaId ? S.familias.get(c.familiaId)?.nome : null;
     const k = fam || c?.nome || 'Sem cliente';
@@ -440,6 +441,9 @@ export function abrirExtratos() {
       )}</td><td>${esc(btg.dataRef || '–')}</td><td>${esc(quando(btg))}</td><td class="n">${esc(brl(btg.total))}</td>
     <td class="n" style="white-space:nowrap"><button type="button" class="btn-link" id="ext-atualizar">Atualizar com a pasta</button> · <button type="button" class="btn-link" data-subst="BTG">Substituir</button> · <button type="button" class="btn-link" data-rm="BTG">Remover</button></td></tr>`
     : '';
+  const linhaPlanilhas = planilhas.map(f => `<tr class="ext-cli"><td colspan="7">Planilha de ${esc(f.inst)}<small>${esc(f.rotulo || '')} · ${esc(brl(f.total))}</small></td></tr>
+    <tr class="ext-btg"><td><b>${esc(f.inst)}</b></td><td>${esc(f.rotulo || '')}</td><td class="sec">${esc(f.arquivo || '–')}</td><td>${esc(f.dataRef || '–')}</td><td>${esc(quando(f))}</td><td class="n">${esc(brl(f.total))}</td>
+    <td class="n" style="white-space:nowrap"><button type="button" class="btn-link" data-rm="${esc(f.id)}">Remover</button></td></tr>`).join('');
 
   dlg.innerHTML = `<form method="dialog" class="dlg dlg-largo">
     <h2>Extratos carregados</h2>
@@ -447,8 +451,8 @@ export function abrirExtratos() {
     ${btg ? '' : `<p class="sec">Nenhuma planilha do BTG carregada. <button type="button" class="btn-link" id="ext-atualizar">Atualizar com a pasta</button></p>`}
     <input type="search" id="ext-busca" placeholder="Buscar cliente, instituição ou arquivo…" style="width:100%;margin-top:8px">
     ${
-      grupos.size || btg
-        ? `<div class="ext-lista"><table><thead>${cab}</thead><tbody>${linhaBtg}
+      grupos.size || btg || planilhas.length
+        ? `<div class="ext-lista"><table><thead>${cab}</thead><tbody>${linhaBtg}${linhaPlanilhas}
       ${[...grupos.entries()]
         .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
         .map(

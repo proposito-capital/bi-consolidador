@@ -9,7 +9,7 @@ export const COLUNAS: Record<string, string> = {
   'taxa compra': 'taxaCompra', 'taxa emissao': 'taxaEmissao', 'vencimento': 'vencimento',
   'quantidade': 'quantidade', 'valor bruto': 'bruto', 'ir': 'ir', 'iof': 'iof',
   'valor liquido': 'liquido', 'estrategia': 'estrategia', 'data': 'data', 'tipo plano': 'tipoPlano',
-  'grupo': 'grupo', 'grupo familiar': 'grupo', 'familia': 'grupo', 'assessor': 'assessor',
+  'grupo': 'grupo', 'grupo familiar': 'grupo', 'familia': 'grupo', 'assessor': 'assessor', 'instituicao': 'instituicao',
 };
 export const OBRIGATORIAS = ['conta', 'nome', 'mercado', 'sub mercado', 'valor bruto'];
 
