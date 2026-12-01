@@ -10,5 +10,4 @@ export * from './nomad';
 export * from './rhino';
 export * from './ocr';
 export * from './excel-padrao';
-export * from './politicas-excel';
 export * from './pasta';

@@ -3,16 +3,12 @@ import { norm, esc, num, brl, dataBR, chaveConta, nomeProprio } from '../compone
 import { somaLista, multPrecisa, arredondarFinanceiro } from '../domain/precision';
 import { S } from '../domain/state';
 import { montarPosicao, ehExtratoBTG, lerExtratoBTG, lerPlanilha, data } from './btg';
-import { ehPoliticasExcel, lerPoliticasExcel } from './politicas-excel';
-import { ehBaseBtgExcel, lerBaseBtgExcel } from './base-btg';
 import { lerExcelPadrao } from './excel-padrao';
 import { lerPdfLinhas, lerExtratoPdf } from './pdf-reader';
 import { lerFoto, lerFotoExtrato } from './ocr';
 import { buscarPtax } from './nomad';
 import { reconciliar } from './reconciliar';
-import { ehFundGuideExcel, lerFundGuideExcel, atualizarFundGuide } from './fund-guide';
-import { classificar } from './classification';
-import { idbBanco, salvarPoliticas, salvarBaseBtg, salvarFundGuide, gravarLocal, registrar, donoPorPasta, lembrarDonoPasta } from '../domain/storage';
+import { idbBanco, gravarLocal, registrar, donoPorPasta, lembrarDonoPasta } from '../domain/storage';
 import { cadastroDe } from '../domain/calculations';
 import { adicionarFonte, recalcular } from '../domain/pipeline';
 import { CHAVE_CAD_ARQ } from '../domain/constants';
@@ -200,15 +196,6 @@ export async function lerArquivo(arquivo: Blob | File, opc: { tipo?: string; ins
     const buffer = tipo === 'foto' ? null : await arquivo.arrayBuffer();
     if (tipo === 'excel') {
       const wb = XLSX.read(buffer, { type: 'array' });
-      if (ehFundGuideExcel(wb)) {
-        return { fundGuide: lerFundGuideExcel(wb) };
-      }
-      if (ehBaseBtgExcel(wb)) {
-        return { baseBtg: lerBaseBtgExcel(wb) };
-      }
-      if (ehPoliticasExcel(wb)) {
-        return { politicas: lerPoliticasExcel(wb) };
-      }
       if (ehExtratoBTG(wb)) ext = lerExtratoBTG(wb);
       else {
         try {
@@ -234,67 +221,8 @@ export async function lerArquivo(arquivo: Blob | File, opc: { tipo?: string; ins
   return { ext };
 }
 
-export function reclassificarPosicoes() {
-  for (const fonte of S.fontes.values()) {
-    for (const reg of (fonte.registros || [])) {
-      const cls = classificar(reg.ativo || reg.produto || '', { categoria: reg.mercado, cnpj: reg.cnpj });
-      if (cls && (cls as any).guia) {
-        reg.estrategia = cls.estr;
-        reg.mercado = cls.classe;
-        reg.classe = cls.classe;
-        (reg as any).sub = cls.sub;
-        reg.subclasse = cls.sub;
-        if ((cls as any).guia?.cnpjFormatado && !reg.cnpj) reg.cnpj = (cls as any).guia.cnpjFormatado;
-        if ((cls as any).guia?.gestor && !(reg as any).gestor) (reg as any).gestor = (cls as any).guia.gestor;
-        if ((cls as any).guia?.benchmark && !(reg as any).benchmark) (reg as any).benchmark = (cls as any).guia.benchmark;
-      }
-    }
-  }
-}
-
 export async function processarArquivo(arquivo: Blob | File, opc: { tipo?: string; inst?: string } = {}, lido?: any): Promise<any> {
   const r = lido || (await lerArquivo(arquivo, opc));
-  if (r.fundGuide) {
-    atualizarFundGuide(r.fundGuide);
-    await salvarFundGuide(r.fundGuide);
-    registrar('Fund Guide BTG importado', `${r.fundGuide.length} fundos atualizados via ${(arquivo as File).name || 'Excel'}`);
-    reclassificarPosicoes();
-    recalcular();
-    const aviso = $('#aviso-carga');
-    if (aviso) {
-      aviso.textContent = `Base Fund Guide BTG carregada com sucesso: ${r.fundGuide.length} fundos oficiais mapeados por estratégia.`;
-      aviso.hidden = false;
-      setTimeout(() => { if (aviso) aviso.hidden = true; }, 4000);
-    }
-    alert(`Base Fund Guide BTG carregada com sucesso: ${r.fundGuide.length} fundos oficiais mapeados por estratégia.`);
-    return { fundGuide: true };
-  }
-  if (r.politicas) {
-    for (const [conta, pol] of r.politicas) {
-      S.politicasPorConta.set(conta, pol);
-    }
-    await salvarPoliticas();
-    registrar('Políticas importadas', `${r.politicas.size} contas atualizadas via ${(arquivo as File).name || 'Excel'}`);
-    recalcular();
-    alert(`Políticas de Investimento carregadas com sucesso: ${r.politicas.size} contas atualizadas.`);
-    return { politicas: true };
-  }
-  if (r.baseBtg) {
-    S.baseBtg = r.baseBtg;
-    await salvarBaseBtg();
-    registrar('Base BTG importada', `${r.baseBtg.length} contas carregadas via ${(arquivo as File).name || 'Excel'}`);
-    recalcular();
-    const aviso = $('#aviso-carga');
-    if (aviso) {
-      aviso.textContent = `Base BTG carregada com sucesso: ${r.baseBtg.length} contas processadas.`;
-      aviso.hidden = false;
-      setTimeout(() => { if (aviso) aviso.hidden = true; }, 4000);
-    }
-    if (typeof (window as any).irPara === 'function') {
-      (window as any).irPara('base');
-    }
-    return { baseBtg: true };
-  }
   if (r.macro) {
     incluirMacro(r.macro, (arquivo as File).name || 'arquivo');
     return { macro: true };
@@ -342,19 +270,14 @@ export async function processarArquivos(arquivos: (Blob | File)[], opc: { tipo?:
       erro(a, e);
     }
   }
-  const primeiro = (x: { r: any }) => (x.r.macro || x.r.politicas || x.r.baseBtg ? 0 : 1);
+  const primeiro = (x: { r: any }) => (x.r.macro ? 0 : 1);
   lidos.sort((x, y) => primeiro(x) - primeiro(y));
-  let teveBase = false;
   for (const { a, o, r } of lidos) {
     try {
-      const res = await processarArquivo(a, o, r);
-      if (res?.baseBtg) teveBase = true;
+      await processarArquivo(a, o, r);
     } catch (e: any) {
       erro(a, e);
     }
-  }
-  if (teveBase && typeof (window as any).irPara === 'function') {
-    (window as any).irPara('base');
   }
 }
 

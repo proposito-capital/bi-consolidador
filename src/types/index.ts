@@ -39,9 +39,6 @@ export interface Posicao {
   iof?: number;
   grupo?: string;
   titular?: string | null;  // titular como veio no extrato (ex.: a PJ do cliente)
-  riscoCredito?: string;
-  contraparte?: string;
-  liquidez?: string;
 }
 
 export interface FonteExtrato {
@@ -88,20 +85,6 @@ export interface Unidade {
   caixa: number;
 }
 
-export interface PoliticaFaixa {
-  min: number;
-  alvo: number;
-  max: number;
-}
-
-export interface PoliticaInvestimento {
-  nome?: string;
-  conta?: string;
-  perfil?: string;
-  classes?: Record<string, PoliticaFaixa>;
-  credito?: Record<string, PoliticaFaixa>;
-}
-
 export interface MovimentoSimulado {
   ativo: string;
   conta: string;
@@ -122,9 +105,8 @@ export interface EstadoGlobal {
   clientePorConta: Map<string, Cliente>;
   descConta: Map<string, string>;
   cadExtra: Map<string, { conta: string; cliente: string; familia?: string; descricao?: string }>;
-  politicasPorConta: Map<string, PoliticaInvestimento>;
   aba: string;
-  dim: 'classe' | 'subclasse' | 'estrategia' | 'instituicao' | 'riscoCredito';
+  dim: 'classe' | 'subclasse' | 'estrategia' | 'instituicao';
   campoValor: 'bruto' | 'liquido';
   topN: number;
   raioX: string;
@@ -132,7 +114,7 @@ export interface EstadoGlobal {
   ordem: Record<string, { k: string; dir: number }>;
   mapa: {
     nivel: 'cliente' | 'familia';
-    cols: 'classe' | 'subclasse' | 'estrategia' | 'ativo' | 'riscoCredito';
+    cols: 'classe' | 'subclasse' | 'estrategia' | 'ativo';
     metrica: 'brl' | 'pctConta';
     filtro: string;
     busca: string;
@@ -166,68 +148,6 @@ export interface EstadoGlobal {
   };
   rel?: any;
   relItens?: any;
-  baseBtg: BaseBtgConta[];
-  faixasBase: FaixaPLConfig[];
-  filtroBase: {
-    modo: 'conta' | 'cliente';
-    assessor: string;
-    status: string;
-    tipoInvestidor: string;
-    busca: string;
-    faixaSel: string | null;
-    tipoSel: string | null;
-  };
-  simuladorPlano: SimuladorPlanoConfig;
-  baseBlocosRecolhidos: Record<string, boolean>;
-}
-
-export interface SimuladorPlanoConfig {
-  prazoMeses: number;
-  taxaPfAa: number;
-  taxaPjAa: number;
-  faixasSelecionadas: string[];
-  excluirEstrangeiros: boolean;
-  assessorSel: string;
-  subAba: 'evolucao' | 'assessores' | 'contas';
-}
-
-export interface BaseBtgConta {
-  conta: string;
-  nome: string;
-  tipo: 'PF' | 'PJ' | 'Estrangeiro' | 'Outro';
-  plTotal: number;
-  assessor: string;
-  status: string;
-  tipoInvestidor: string;
-  idCliente?: string;
-  faixaBtg?: string;
-  cidade?: string;
-  estado?: string;
-  dataAbertura?: string;
-}
-
-export interface FaixaPLConfig {
-  rotulo: string;
-  min: number;
-  max: number;
-}
-
-export interface FundoGuideItem {
-  fundo: string;
-  cge?: string;
-  cnpj?: string;
-  cnpjFormatado?: string;
-  categoriaBtg: string;
-  subcategoriaBtg: string;
-  cvm?: string;
-  anbima?: string;
-  benchmark?: string;
-  gestor?: string;
-  administrador?: string;
-  classe: string;
-  sub: string;
-  estrategia: string;
-  riscoCredito?: string;
 }
 
 export type ExtratoLido = any;

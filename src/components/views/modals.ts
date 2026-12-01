@@ -6,12 +6,10 @@ import { S } from '../../domain/state';
 import { cadastroDe, nomesFamilias, associacoesNovas, clienteDaConta } from '../../domain/calculations';
 import { contasSel } from '../../domain/simulator';
 import { recalcular, removerFonte } from '../../domain/pipeline';
-import { salvarPoliticas, registrar, gravarLocal, lerLocal } from '../../domain/storage';
+import { registrar, gravarLocal, lerLocal } from '../../domain/storage';
 import { CHAVE_CAD, CHAVE_HIST, CHAVE_USUARIO, CHAVE_VERSAO, VERSOES_BI, VERSAO_BI } from '../../domain/constants';
 import { buscarPtax } from '../../parsers/nomad';
 import { processarArquivos, atualizarComPasta, setModalDonoHandler } from '../../parsers/pasta';
-import { baixarModeloPoliticaExcel, lerPoliticasExcel } from '../../parsers/politicas-excel';
-import { obterFundGuideAtual, obterTotalFundosGuia } from '../../parsers/fund-guide';
 import type { ExtratoLido, ExtratoRegistro } from '../../types';
 
 export const INSTITUICOES = [
@@ -23,109 +21,46 @@ export const INSTITUICOES = [
   ['Rhino', 'Rhino Securitizadora']
 ];
 
-export function dicaAnexo(inst: string, tipo: string, modo: 'posicao' | 'extrato' = 'extrato'): string {
-  if (modo === 'posicao') {
-    if (inst === 'BTG') return 'Planilha consolidada da base inteira (relatório "Posição" do BTG Pactual). Atualiza todas as contas, saldos correntes e o enquadramento na política.';
-    return 'Planilha Excel com as posições de clientes. <button type="button" class="btn-link" data-acao="modelo">Baixar o modelo padrão</button>';
-  }
+export function dicaAnexo(inst: string, tipo: string): string {
   if (tipo === 'foto') return 'Print ou foto legível do aplicativo ou do extrato. O painel lê o texto (no próprio navegador) e mostra uma tabela para você conferir antes de adicionar.';
-  if (inst === 'BTG' && tipo === 'excel') return 'Extrato detalhado do cliente ("Extrato da Conta Investimento" em Excel).';
-  if (inst === 'BTG' && tipo === 'pdf') return 'Extrato da Conta Investimento em PDF do BTG Pactual.';
-  if (inst === 'Caixa' && tipo === 'pdf') return 'Informativo mensal de LCI ou "Saldo em carteira" da Caixa.';
-  if (inst === 'XP' && tipo === 'pdf') return 'Relatório "Posição Consolidada" da XP Investimentos.';
-  if (inst === 'Safra' && tipo === 'pdf') return 'Relatório de investimentos do Banco Safra.';
-  if (inst === 'Nomad') return 'Lista de posições em dólar. O painel converte para reais pela PTAX oficial da data-base.';
+  if (inst === 'BTG' && tipo === 'excel') return 'Pode ser a posição da base inteira (relatório "Posição") ou o extrato de um cliente ("Extrato da Conta Investimento"). O painel reconhece sozinho.';
+  if (inst === 'BTG' && tipo === 'pdf') return 'Extrato da Conta Investimento em PDF. O Excel do mesmo extrato também funciona.';
+  if (inst === 'Caixa' && tipo === 'pdf') return 'Informativo mensal de LCI ou "Saldo em carteira" da Caixa (os dois mostram as mesmas aplicações: use um deles).';
+  if (inst === 'XP' && tipo === 'pdf') return 'Relatório "Posição Consolidada" da XP.';
+  if (inst === 'Safra' && tipo === 'pdf') return 'Relatório Diário do Safra (posição de investimentos).';
+  if (inst === 'Nomad') return 'Lista de posições em dólar. O painel converte para reais pelo câmbio (PTAX), que você pode ajustar.';
   if (tipo === 'excel') return 'Excel no formato padrão do painel. <button type="button" class="btn-link" data-acao="modelo">Baixar o modelo</button>';
-  return 'PDFs reconhecidos: BTG, XP, Safra, Caixa e Nomad. Para outra instituição, use foto ou o Excel padrão.';
+  return 'PDFs reconhecidos: BTG, XP, Safra, Caixa e Nomad. Para outra instituição, use foto (com conferência) ou o Excel padrão.';
 }
 
-export function escolherAnexo(padrao: { inst?: string; modo?: 'posicao' | 'extrato' } = {}): Promise<any> {
+export function escolherAnexo(padrao: { inst?: string } = {}): Promise<any> {
   return new Promise(resolve => {
     const dlg = $('#dlg-extrato') as HTMLDialogElement;
     if (!dlg) return resolve(null);
-    let modo: 'posicao' | 'extrato' = padrao.modo || 'extrato';
-    let tipo = modo === 'posicao' ? 'excel' : 'pdf';
-    let instInicial = padrao.inst || 'BTG';
-
     dlg.innerHTML = `<form method="dialog" class="dlg">
-      <div class="dlg-modo-wrap">
-        <div class="box-k" style="font-size:11px;margin-bottom:6px;color:#0A1F44;">Finalidade do Carregamento</div>
-        <div class="seg seg-largo" id="anexo-modo">
-          <button type="button" data-m="posicao" aria-pressed="${modo === 'posicao'}">📊 Posição Diária (Base)</button>
-          <button type="button" data-m="extrato" aria-pressed="${modo === 'extrato'}">📑 Extrato Fechado (Cliente)</button>
-        </div>
-      </div>
-
-      <div id="info-modo-posicao" class="info-anexo-box" ${modo === 'posicao' ? '' : 'hidden'}>
-        <b>📊 Modo Posição Diária (D-0 / D-1):</b> Suba a planilha com a base completa (ex.: relatório <i>Posição</i> do BTG Pactual). Atualiza a carteira viva para acompanhar saldos, monitorar a <b>distância da política de investimentos (IPS)</b> e simular rebalanceamentos.
-      </div>
-      <div id="info-modo-extrato" class="info-anexo-box" ${modo === 'extrato' ? '' : 'hidden'}>
-        <b>📑 Modo Extrato Fechado:</b> Suba o extrato oficial detalhado por cliente/conta (PDF ou Excel de BTG, XP, Safra, Caixa, Nomad). Define a <b>data-base oficial auditada</b> para consolidar a carteira e emitir o <b>Diagnóstico Patrimonial (PDF)</b>.
-      </div>
-
+      <h2>Anexar extrato</h2>
       <div class="dlg-linha">
         <label class="campo"><span class="rotulo">Instituição</span>
-          <select name="inst">${INSTITUICOES.map(([v, n]) => `<option value="${v}" ${v === instInicial ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outra">Outra…</option></select></label>
+          <select name="inst">${INSTITUICOES.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}<option value="__outra">Outra…</option></select></label>
         <label class="campo" id="campo-outra" hidden><span class="rotulo">Nome da instituição</span><input type="text" name="instOutra" placeholder="ex.: Itaú"></label>
       </div>
-
-      <div class="campo" id="campo-tipo">
-        <span class="rotulo">Formato do arquivo</span>
-        <span class="seg" id="anexo-tipo">
-          <button type="button" data-v="excel" aria-pressed="${tipo === 'excel'}">Excel</button>
-          <button type="button" data-v="pdf" aria-pressed="${tipo === 'pdf'}">PDF</button>
-          <button type="button" data-v="foto" aria-pressed="${tipo === 'foto'}">Foto</button>
-        </span>
-      </div>
-
-      <p class="sec" id="anexo-dica" style="min-height:2.4em;margin:8px 0;"></p>
-      <label class="campo"><span class="rotulo">Selecionar arquivo(s)</span><input type="file" name="arq" required></label>
-      <div class="dlg-botoes">
-        <button value="cancelar" class="btn" formnovalidate>Cancelar</button>
-        <button value="ok" class="btn btn-pri" id="btn-submit-upload">Ler arquivo</button>
-      </div>
+      <div class="campo"><span class="rotulo">Tipo de extrato</span>
+        <span class="seg" id="anexo-tipo"><button type="button" data-v="excel" aria-pressed="true">Excel</button><button type="button" data-v="pdf" aria-pressed="false">PDF</button><button type="button" data-v="foto" aria-pressed="false">Foto</button></span></div>
+      <p class="sec" id="anexo-dica" style="min-height:2.6em"></p>
+      <label class="campo"><span class="rotulo">Arquivo</span><input type="file" name="arq" required></label>
+      <div class="dlg-botoes"><button value="cancelar" class="btn" formnovalidate>Cancelar</button><button value="ok" class="btn btn-pri">Ler extrato</button></div>
     </form>`;
-
     const f = dlg.querySelector('form') as any;
-
+    let tipo = 'excel';
     const atualizar = () => {
       const inst = f.inst.value;
       const outraEl = $('#campo-outra');
       if (outraEl) outraEl.hidden = inst !== '__outra';
-
-      const infoPos = $('#info-modo-posicao');
-      const infoExt = $('#info-modo-extrato');
-      if (infoPos) infoPos.hidden = modo !== 'posicao';
-      if (infoExt) infoExt.hidden = modo !== 'extrato';
-
-      const submitBtn = $('#btn-submit-upload');
-      if (submitBtn) {
-        submitBtn.textContent = modo === 'posicao' ? 'Carregar Posição Diária' : 'Carregar Extrato do Cliente';
-      }
-
       f.arq.accept = ({ excel: '.xlsx,.xls', pdf: '.pdf', foto: 'image/*' } as any)[tipo];
       f.arq.multiple = true;
       const dicaEl = $('#anexo-dica');
-      if (dicaEl) dicaEl.innerHTML = dicaAnexo(inst, tipo, modo);
+      if (dicaEl) dicaEl.innerHTML = dicaAnexo(inst, tipo);
     };
-
-    $('#anexo-modo')?.addEventListener('click', e => {
-      const b = (e.target as HTMLElement).closest('button');
-      if (!b) return;
-      modo = (b.dataset.m as any) || 'extrato';
-      $('#anexo-modo')?.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      if (modo === 'posicao') {
-        tipo = 'excel';
-        f.inst.value = 'BTG';
-      } else {
-        const p = ({ BTG: 'excel', XP: 'pdf', Safra: 'pdf', Nomad: 'pdf', Rhino: 'foto' } as any)[f.inst.value] || 'pdf';
-        tipo = p;
-      }
-      $('#anexo-tipo')?.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === tipo)));
-      f.arq.value = '';
-      atualizar();
-    });
-
     $('#anexo-tipo')?.addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b) return;
@@ -134,19 +69,12 @@ export function escolherAnexo(padrao: { inst?: string; modo?: 'posicao' | 'extra
       f.arq.value = '';
       atualizar();
     });
-
     f.inst.addEventListener('change', () => {
-      if (modo === 'extrato') {
-        const p = ({ BTG: 'excel', XP: 'pdf', Safra: 'pdf', Nomad: 'pdf', Rhino: 'foto' } as any)[f.inst.value];
-        if (p) ($(`#anexo-tipo button[data-v="${p}"]`) as HTMLElement)?.click();
-        else atualizar();
-      } else {
-        atualizar();
-      }
+      const p = ({ BTG: 'excel', XP: 'pdf', Safra: 'pdf', Nomad: 'pdf', Rhino: 'foto' } as any)[f.inst.value];
+      if (p) ($(`#anexo-tipo button[data-v="${p}"]`) as HTMLElement)?.click();
+      else atualizar();
     });
-
     atualizar();
-
     if (padrao.inst) {
       if ([...f.inst.options].some((o: any) => o.value === padrao.inst)) {
         f.inst.value = padrao.inst;
@@ -157,18 +85,16 @@ export function escolherAnexo(padrao: { inst?: string; modo?: 'posicao' | 'extra
         atualizar();
       }
     }
-
     dlg.onclose = () => {
       if (dlg.returnValue !== 'ok' || !f.arq.files.length) return resolve(null);
       const inst = f.inst.value === '__outra' ? f.instOutra.value.trim() || 'Outra' : f.inst.value;
-      resolve({ inst, tipo, modo, arquivos: [...f.arq.files] });
+      resolve({ inst, tipo, arquivos: [...f.arq.files] });
     };
-
     dlg.showModal();
   });
 }
 
-export async function anexarExtrato(padrao: { inst?: string; modo?: 'posicao' | 'extrato' } = {}) {
+export async function anexarExtrato(padrao: { inst?: string } = {}) {
   const escolha = await escolherAnexo(padrao);
   if (escolha) await processarArquivos(escolha.arquivos, { inst: escolha.inst, tipo: escolha.tipo });
 }
@@ -781,98 +707,6 @@ export function salvarNovos() {
   dlg.showModal();
 }
 
-export function abrirPoliticas() {
-  const dlg = $('#dlg-extrato') as HTMLDialogElement;
-  if (!dlg) return;
-  const totalPol = S.politicasPorConta.size;
-  const linhas = [...S.politicasPorConta.entries()]
-    .map(([conta, p]) => {
-      const c = S.clientes.get(clienteDaConta(conta)?.id || '');
-      const titular = c?.nome ? `<small class="muted">(${esc(c.nome)})</small>` : '';
-      return `<tr>
-      <td><b>${esc(conta)}</b> ${titular}</td>
-      <td>${esc(p.nome || 'Personalizada')}</td>
-      <td>Pós: ${pct(p.classes?.Pos?.alvo)} · Infl: ${pct(p.classes?.Infl?.alvo)} · Ações: ${pct(p.classes?.Acoes?.alvo)}</td>
-      <td>Corp: ${pct(p.credito?.Corp?.max || 0.25)} max</td>
-      <td><button type="button" class="btn btn-peq" data-rm-pol="${esc(conta)}">Remover</button></td>
-    </tr>`;
-    })
-    .join('');
-
-  dlg.innerHTML = `<form method="dialog" class="dlg" style="max-width:760px">
-    <h2>Políticas de Investimento por Conta (LGPD)</h2>
-    <p class="sec">Em conformidade com a LGPD, o arquivo associa faixas operacionais apenas ao <b>número da conta</b>, sem trafegar nomes de pessoas nem CPFs. Contas sem política específica utilizam os parâmetros padrão da mesa.</p>
-    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">
-      <button type="button" class="btn btn-pri" id="pol-importar">Importar Planilha de Políticas (.xlsx)</button>
-      <button type="button" class="btn" id="pol-baixar-modelo">Baixar Modelo de Políticas (Excel)</button>
-      <input type="file" id="pol-file-input" accept=".xlsx,.xls" hidden>
-    </div>
-    <div class="tabela-wrap" style="max-height:300px">
-      <table>
-        <thead><tr><th>Conta</th><th>Perfil / Política</th><th>Alvos Principais</th><th>Teto Crédito</th><th></th></tr></thead>
-        <tbody>${
-          linhas ||
-          '<tr><td colspan="5" class="sec" style="text-align:center;padding:16px">Nenhuma política personalizada carregada. Todas as contas seguem a Política Padrão.</td></tr>'
-        }</tbody>
-      </table>
-    </div>
-    <div class="dlg-botoes">
-      <button type="button" class="btn" id="pol-limpar-todas" ${totalPol ? '' : 'disabled'}>Limpar Todas</button>
-      <button value="ok" class="btn btn-pri">Fechar</button>
-    </div>
-  </form>`;
-
-  const bkpBtn = $('#pol-baixar-modelo');
-  if (bkpBtn) bkpBtn.onclick = () => baixarModeloPoliticaExcel();
-  const impBtn = $('#pol-importar');
-  if (impBtn) impBtn.onclick = () => ($('#pol-file-input') as HTMLInputElement)?.click();
-
-  const fileInp = $('#pol-file-input') as HTMLInputElement | null;
-  if (fileInp) {
-    fileInp.onchange = async e => {
-      const f = (e.target as HTMLInputElement).files?.[0];
-      if (!f) return;
-      try {
-        const buf = await f.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const mapa = lerPoliticasExcel(wb);
-        for (const [conta, pol] of mapa) S.politicasPorConta.set(conta, pol);
-        await salvarPoliticas();
-        registrar('Políticas importadas', `${mapa.size} contas via ${f.name}`);
-        recalcular();
-        dlg.close();
-        alert(`Sucesso: ${mapa.size} políticas carregadas e salvas com sucesso.`);
-      } catch (err: any) {
-        alert('Erro ao ler planilha de políticas: ' + (err.message || err));
-      }
-    };
-  }
-
-  const limparBtn = $('#pol-limpar-todas');
-  if (limparBtn) {
-    limparBtn.onclick = async () => {
-      if (confirm('Deseja remover todas as políticas personalizadas? As contas voltarão a usar a Política Padrão.')) {
-        S.politicasPorConta.clear();
-        await salvarPoliticas();
-        recalcular();
-        dlg.close();
-      }
-    };
-  }
-
-  dlg.querySelector('tbody')?.addEventListener('click', async e => {
-    const btn = (e.target as HTMLElement).closest('[data-rm-pol]') as HTMLElement;
-    if (btn) {
-      S.politicasPorConta.delete(btn.dataset.rmPol!);
-      await salvarPoliticas();
-      recalcular();
-      dlg.close();
-      abrirPoliticas();
-    }
-  });
-  dlg.showModal();
-}
-
 export function perguntarUsuario(): Promise<void> {
   return new Promise(resolve => {
     const dlg = $('#dlg-extrato') as HTMLDialogElement;
@@ -1014,121 +848,4 @@ export function baixarModelo(): void {
   XLSX.utils.book_append_sheet(wb, ws, 'Posição');
   XLSX.writeFile(wb, 'modelo_extrato_outras_instituicoes.xlsx');
 }
-
-export function abrirFundGuideModal(): void {
-  let dlg = $('#dlg-fund-guide') as HTMLDialogElement;
-  if (!dlg) {
-    dlg = document.createElement('dialog');
-    dlg.id = 'dlg-fund-guide';
-    document.body.appendChild(dlg);
-  }
-
-  const itens = obterFundGuideAtual();
-  const total = itens.length;
-
-  const cats: Record<string, number> = {};
-  const estrs: Record<string, number> = {};
-  for (const item of itens) {
-    cats[item.categoriaBtg] = (cats[item.categoriaBtg] || 0) + 1;
-    estrs[item.estrategia] = (estrs[item.estrategia] || 0) + 1;
-  }
-
-  const renderTabela = (termo: string = '') => {
-    const limpo = norm(termo);
-    const filtrados = termo
-      ? itens.filter(i => norm(i.fundo).includes(limpo) || (i.cnpj && i.cnpj.includes(limpo)) || norm(i.estrategia).includes(limpo) || norm(i.categoriaBtg).includes(limpo))
-      : itens.slice(0, 50);
-
-    return `
-      <div style="font-size:12px;color:var(--mut);margin-bottom:8px;">
-        Exibindo ${filtrados.length} de ${total} fundos cadastrados ${termo ? `(filtrado por "${esc(termo)}")` : '(primeiros 50 fundos)'}
-      </div>
-      <div style="max-height:360px;overflow-y:auto;border:1px solid var(--borda);border-radius:6px;">
-        <table class="tabela-limpa" style="width:100%;font-size:12px;border-collapse:collapse;">
-          <thead style="position:sticky;top:0;background:var(--bg-card);border-bottom:2px solid var(--borda);">
-            <tr>
-              <th style="padding:8px;text-align:left;">Fundo</th>
-              <th style="padding:8px;text-align:left;">CNPJ</th>
-              <th style="padding:8px;text-align:left;">Categoria BTG</th>
-              <th style="padding:8px;text-align:left;">Subcategoria</th>
-              <th style="padding:8px;text-align:left;">Estratégia Oficial</th>
-              <th style="padding:8px;text-align:left;">Benchmark</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtrados.map(f => `
-              <tr style="border-bottom:1px solid var(--borda-suave, #eee);">
-                <td style="padding:6px 8px;font-weight:600;">${esc(f.fundo)}</td>
-                <td style="padding:6px 8px;font-family:monospace;">${esc(f.cnpjFormatado || f.cnpj || '-')}</td>
-                <td style="padding:6px 8px;">${esc(f.categoriaBtg)}</td>
-                <td style="padding:6px 8px;">${esc(f.subcategoriaBtg)}</td>
-                <td style="padding:6px 8px;"><span class="badge" style="background:#e8f4fd;color:#0366d6;font-weight:700;padding:2px 6px;border-radius:4px;">${esc(f.estrategia)}</span></td>
-                <td style="padding:6px 8px;color:var(--mut);">${esc(f.benchmark || '-')}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  };
-
-  dlg.innerHTML = `
-    <div class="dlg" style="max-width:850px;width:95vw;">
-      <div class="dlg-topo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div>
-          <h2 style="margin:0;font-size:18px;">📘 Base Oficial Fund Guide BTG (Mapeamento de Estratégias)</h2>
-          <p style="margin:4px 0 0;font-size:13px;color:var(--mut);">
-            Base ativa com <b>${total} fundos</b> mapeados por categoria e subcategoria oficial para blindar as alocações contra classificações erradas.
-          </p>
-        </div>
-        <button type="button" class="btn btn-sm btn-fechar" id="fg-fechar">✕</button>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:8px;margin-bottom:16px;">
-        ${Object.entries(estrs).map(([estr, count]) => `
-          <div style="background:var(--bg-fundo, #f8f9fa);border:1px solid var(--borda);border-radius:6px;padding:8px;text-align:center;">
-            <div style="font-size:11px;color:var(--mut);text-transform:uppercase;">${esc(estr)}</div>
-            <div style="font-size:16px;font-weight:700;color:var(--marca);">${count}</div>
-          </div>
-        `).join('')}
-      </div>
-
-      <div style="display:flex;gap:12px;margin-bottom:12px;align-items:center;">
-        <input type="search" id="fg-busca" placeholder="🔍 Buscar fundo por nome, CNPJ ou categoria..." style="flex:1;padding:8px 12px;border:1px solid var(--borda);border-radius:6px;font-size:13px;">
-        <button type="button" class="btn" id="fg-btn-upload" style="white-space:nowrap;background:var(--marca);color:#fff;border:0;">📥 Atualizar Planilha</button>
-      </div>
-
-      <div id="fg-container-tabela">
-        ${renderTabela()}
-      </div>
-
-      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-        <button type="button" class="btn btn-pri" id="fg-btn-ok">Fechar</button>
-      </div>
-    </div>
-  `;
-
-  const inputBusca = dlg.querySelector('#fg-busca') as HTMLInputElement;
-  const containerTabela = dlg.querySelector('#fg-container-tabela') as HTMLElement;
-  if (inputBusca && containerTabela) {
-    inputBusca.addEventListener('input', () => {
-      containerTabela.innerHTML = renderTabela(inputBusca.value);
-    });
-  }
-
-  const fechar = () => dlg.close();
-  dlg.querySelector('#fg-fechar')?.addEventListener('click', fechar);
-  dlg.querySelector('#fg-btn-ok')?.addEventListener('click', fechar);
-
-  const btnUpload = dlg.querySelector('#fg-btn-upload') as HTMLButtonElement;
-  if (btnUpload) {
-    btnUpload.addEventListener('click', () => {
-      const inp = $('#input-fund-guide') as HTMLInputElement;
-      if (inp) inp.click();
-    });
-  }
-
-  dlg.showModal();
-}
-
 

@@ -13,6 +13,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bignumber.js/9.1.2/bignumber.min.js" integrity="sha384-Ba2SxWyY2LCokq4LjQ7+YmgZDkUa5s913ukPcEPLA8FxjUrzU3Jz4SGSpWpOGkMj" crossorigin="anonymous"></script>
 <!-- Grupos de clientes: arquivo local na mesma pasta (fora do GitHub). Se não existir, o painel funciona sem grupos. -->
 <script src="grupos.js"></script>
+
+  .logo { height: 34px; }
+  .mini-trilho { width: 70px; }
+}
+</style>
 </head>
 <body>
 
@@ -38,24 +43,19 @@
             <option value="classe">Classe</option>
             <option value="subclasse">Subclasse</option>
             <option value="estrategia">Estratégia</option>
-            <option value="riscoCredito">Risco de Crédito</option>
             <option value="instituicao">Instituição</option>
           </select>
         </label>
         <button class="btn btn-topo" id="btn-usuario" title="Quem está usando o B.I. (vai para o histórico)">Usuário</button>
         <button class="btn btn-topo" id="btn-historico" title="Quem fez o quê no B.I. e as mudanças no código">Histórico</button>
-        <button class="btn btn-topo" id="btn-politicas" title="Gerenciar e importar Políticas de Investimento em Excel por Conta (LGPD)">Políticas</button>
-        <button class="btn btn-topo" id="btn-fund-guide" title="Guia oficial de fundos BTG para classificação fidedigna por estratégia">📘 Fund Guide</button>
-        <button class="btn btn-topo" id="btn-pasta" title="Lê a pasta de posições: a planilha do BTG mais recente e o extrato mais recente de cada cliente">📁 Ler pasta</button>
-        <button class="btn btn-topo" id="btn-posicao" title="Subir planilha consolidada da base inteira (D-0 / D-1) para acompanhar saldos e política">📊 Posição diária</button>
-        <button class="btn btn-pri" id="btn-anexar" title="Subir extrato oficial fechado por cliente para relatórios">📑 Extrato fechado</button>
+        <button class="btn btn-topo" id="btn-pasta" title="Lê a pasta de posições: a planilha do BTG mais recente e o extrato mais recente de cada cliente">Ler pasta</button>
+        <button class="btn btn-pri" id="btn-anexar" title="Excel, PDF ou foto de qualquer instituição">Anexar extrato</button>
       </div>
     </div>
-    <nav class="abas" role="tablist" id="abas">
+    <nav class="abas" role="tablist" id="abas" hidden>
       <button role="tab" data-aba="carteira" aria-selected="true">Visão geral</button>
       <button role="tab" data-aba="conta" aria-selected="false">Cliente</button>
       <button role="tab" data-aba="ativo" aria-selected="false">Ativo e alocação</button>
-      <button role="tab" data-aba="base" aria-selected="false">👥 Base de clientes (CRM)</button>
     </nav>
 
   </div>
@@ -68,66 +68,20 @@
   <div id="aviso-pasta" class="faixa-exemplo" hidden></div>
   <div id="aviso-cad" class="faixa-exemplo" hidden></div>
   <input type="file" id="arq-cadastro" accept=".js" hidden>
-  <input type="file" id="input-base-btg" accept=".xlsx,.xls,.xlsm" hidden>
-  <input type="file" id="input-fund-guide" accept=".xlsx,.xls,.xlsm" hidden>
 
-  <!-- Estado inicial: bifurcação clara Posição Diária vs Extrato Fechado -->
+  <!-- Estado inicial -->
   <section id="vazio" class="vazio">
-    <div class="vazio-cab">
-      <h2>Como você deseja carregar os dados?</h2>
-      <p class="sec">Escolha a finalidade do arquivo para garantir a organização da sua base de investimentos:</p>
-    </div>
-
-    <div class="vazio-grid">
-      <!-- Opção 1: Posição Diária -->
-      <div class="vazio-card" id="card-vazio-posicao">
-        <div class="vazio-card-badge">Monitoramento Diário</div>
-        <div class="vazio-card-icon">📊</div>
-        <h3>Posição Diária (Toda a Base)</h3>
-        <p>Planilha consolidada de posições da corretora (D-0 / D-1) com todos os clientes. Ideal para <b>acompanhar saldos vivos</b>, verificar a <b>distância da política de investimentos (IPS)</b> e simular alocações.</p>
-        <button type="button" class="btn btn-topo" id="btn-vazio-posicao" style="background:var(--marca);color:#fff;border:0;">📊 Subir Posição Diária</button>
-      </div>
-
-      <!-- Opção 2: Extrato Fechado -->
-      <div class="vazio-card" id="card-vazio-extrato">
-        <div class="vazio-card-badge badge-oficial">Fechamento Mensal</div>
-        <div class="vazio-card-icon">📑</div>
-        <h3>Extrato Fechado (Por Cliente)</h3>
-        <p>Extratos oficiais detalhados de fechamento de mês por cliente (PDF ou Excel de BTG, XP, Safra, Nomad). Define a <b>data-base oficial auditada</b> para emitir o <b>Diagnóstico Patrimonial (PDF)</b>.</p>
-        <button type="button" class="btn btn-pri" id="btn-vazio-extrato">📑 Subir Extrato do Cliente</button>
-      </div>
-
-      <!-- Opção 3: Base de Clientes (CRM / Plano de Negócio) -->
-      <div class="vazio-card" id="card-vazio-base">
-        <div class="vazio-card-badge" style="background:#6c3483;">Plano de Negócio</div>
-        <div class="vazio-card-icon">👥</div>
-        <h3>Base BTG (CRM / Segmentação)</h3>
-        <p>Planilha de cadastro e clientes da corretora (Base BTG). Segmenta a base em <b>PF vs PJ</b>, calcula faixas de patrimônio líquido (PL) e exporta dados para o <b>plano de negócio</b>.</p>
-        <button type="button" class="btn" id="btn-vazio-base" style="background:#6c3483;color:#fff;border:0;">👥 Subir Base BTG</button>
-      </div>
-
-      <!-- Opção 4: Guia de Fundos BTG (Estratégias) -->
-      <div class="vazio-card" id="card-vazio-fundguide">
-        <div class="vazio-card-badge" style="background:#0284c7;">Classificação Oficial</div>
-        <div class="vazio-card-icon">📘</div>
-        <h3>Guia de Fundos (Estratégias)</h3>
-        <p>Base com <b>1.029 fundos</b> categorizados por estratégia (CVM, Anbima e BTG). Garante que nenhum fundo ou ativo seja classificado errado. Clique para consultar ou atualizar.</p>
-        <button type="button" class="btn" id="btn-vazio-fundguide" style="background:#0284c7;color:#fff;border:0;">📘 Consultar / Subir Guia</button>
-      </div>
-    </div>
-
     <div class="drop" id="drop" tabindex="0">
-      <span>Ou arraste qualquer arquivo (Excel, PDF ou foto) diretamente aqui</span>
+      <h2>Anexe os extratos</h2>
+      <p class="sec">Excel do BTG (base inteira ou de um cliente), PDF da XP, Safra e Nomad, foto de qualquer extrato, ou o Excel padrão. Também dá para arrastar os arquivos aqui.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-pri" id="btn-vazio-anexar">Anexar extrato</button>
+        <button class="btn" id="btn-vazio-pasta">Ler a pasta de posições</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:16px">Os arquivos são lidos só neste navegador. Nada é enviado para a internet.</p>
     </div>
-
-    <div class="vazio-acoes-sec">
-      <button type="button" class="btn" id="btn-vazio-pasta">📁 Ler a pasta de posições do escritório</button>
-      <span class="separador">•</span>
-      <button type="button" class="btn-link" id="btn-exemplo">Abrir com dados fictícios</button>
-      <span class="separador">•</span>
-      <button type="button" class="btn-link" data-acao="modelo">Baixar o Excel padrão</button>
-    </div>
-    <p class="muted" style="font-size:12px;margin-top:20px;">🔒 100% confidencial: os arquivos são processados exclusivamente na memória deste navegador. Nada é enviado para servidores externos.</p>
+    <p class="sec" style="margin-top:16px">Só quer conhecer o painel? <button class="btn-link" id="btn-exemplo">Abrir com dados fictícios</button>
+      · Outra instituição sem leitor? <button class="btn-link" data-acao="modelo">Baixar o Excel padrão</button></p>
   </section>
 
   <section id="painel" hidden>
@@ -137,35 +91,6 @@
     <!-- ===== Aba Visão geral ===== -->
     <section class="aba" id="aba-carteira">
       <div class="kpis" id="kpi-carteira"></div>
-
-      <!-- Matriz de Conformidade & Gestão de Risco -->
-      <div class="cartao" id="cartao-conformidade">
-        <div class="cartao-topo">
-          <div>
-            <h2>Matriz de Conformidade & Gestão de Risco</h2>
-            <p>Monitoramento de enquadramento ao mandato, desvios de classes estratégicas e limites de risco de crédito</p>
-          </div>
-          <div class="filtros-status" id="filtro-status-desenquadramento">
-            <button class="pill-filtro ativo" data-status="todos" type="button">Todos (<span id="cont-todos">0</span>)</button>
-            <button class="pill-filtro pill-danger" data-status="desenquadrado" type="button">🚨 Desenquadrados (<span id="cont-desenquadrados">0</span>)</button>
-            <button class="pill-filtro pill-warning" data-status="alerta" type="button">⚠️ Atenção (<span id="cont-alertas">0</span>)</button>
-            <button class="pill-filtro pill-success" data-status="enquadrado" type="button">✔ Enquadrados (<span id="cont-enquadrados">0</span>)</button>
-          </div>
-        </div>
-        <div id="painel-desenquadramento" class="tabela-scroll"></div>
-      </div>
-
-      <!-- Radar de Rebalanceamento & Oportunidades de Troca -->
-      <div class="cartao" id="cartao-swaps">
-        <div class="cartao-topo">
-          <div>
-            <h2>Radar de Rebalanceamento & Oportunidades de Troca (Swaps)</h2>
-            <p>Sugestões acionáveis de realocação: originar recursos de classes em excesso ou vencimentos imediatos para cobrir classes deficitárias</p>
-          </div>
-          <div id="resumo-swaps-header" class="swaps-meta"></div>
-        </div>
-        <div id="painel-swaps"></div>
-      </div>
 
       <!-- Mapa de exposição: gráfico principal, configurável -->
       <div class="cartao cartao-destaque" id="cartao-mapa">
@@ -185,10 +110,8 @@
               <button data-v="classe" aria-pressed="true">Classe</button>
               <button data-v="subclasse" aria-pressed="false">Subclasse</button>
               <button data-v="estrategia" aria-pressed="false">Estratégia</button>
-              <button data-v="riscoCredito" aria-pressed="false">Risco de Crédito</button>
               <button data-v="instituicao" aria-pressed="false">Instituição</button>
               <button data-v="ativo" aria-pressed="false">Ativo</button>
-              <button data-v="liquidez" aria-pressed="false">Liquidez (D+)</button>
             </span>
           </div>
           <label><span class="rotulo">Dentro da classe</span><select id="mapa-filtro"></select></label>
@@ -366,15 +289,11 @@
         <div id="tab-sim"></div>
       </div>
     </section>
-
-    <!-- ===== Aba Base de Clientes (CRM / Plano de Negócio) ===== -->
-    <section class="aba" id="aba-base" hidden></section>
   </section>
 </main>
 
 <div id="tip" role="tooltip"></div>
 <dialog id="dlg-extrato" aria-label="Adicionar extrato"></dialog>
-<dialog id="dlg-fund-guide" aria-label="Guia de Fundos BTG"></dialog>
 
 
 

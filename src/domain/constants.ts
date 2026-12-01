@@ -12,51 +12,10 @@ export const CLASSES_EST: Record<string, string> = {
   Outros: 'Não identificado'
 };
 
-export const RISCO_CREDITO: Record<string, string> = {
-  Sob: 'Risco Soberano',
-  Banc: 'Crédito Bancário',
-  Corp: 'Crédito Privado Corporativo',
-  Estr: 'Crédito Estruturado',
-  ReaisTijolo: 'Ativos Reais — Tijolo',
-  ReaisSoc: 'Ativos Reais — Participações Societárias',
-  FRF: 'Fundos de Renda Fixa',
-  Acoes: 'Ações (Risco de Mercado)',
-  Alt: 'Alternativos',
-  Imob: 'Imobiliário (FIIs)',
-  MM: 'Fundos Multimercado',
-  Intl: 'Internacional',
-  Cripto: 'Criptoativos',
-  Caixa: 'Caixa / Liquidez',
-  Deriv: 'Derivativo',
-  Outros: 'Não identificado'
-};
-
-export const CONTRAPARTES = RISCO_CREDITO;
-
-export const POLITICA_PADRAO = {
-  nome: 'Política de Investimentos Padrão (Range Operacional)',
-  classes: {
-    Pos:   { min: 0.10, alvo: 0.20, max: 0.35 },
-    Infl:  { min: 0.15, alvo: 0.25, max: 0.40 },
-    Pre:   { min: 0.00, alvo: 0.05, max: 0.10 },
-    Acoes: { min: 0.05, alvo: 0.10, max: 0.15 },
-    FII:   { min: 0.05, alvo: 0.10, max: 0.15 },
-    Alt:   { min: 0.00, alvo: 0.05, max: 0.10 },
-    Intl:  { min: 0.05, alvo: 0.10, max: 0.15 },
-    Caixa: { min: 0.02, alvo: 0.05, max: 0.10 }
-  },
-  credito: {
-    Sob:         { min: 0.20, alvo: 0.35, max: 0.50 },
-    Banc:        { min: 0.10, alvo: 0.20, max: 0.30 },
-    Corp:        { min: 0.05, alvo: 0.15, max: 0.25 },
-    Estr:        { min: 0.00, alvo: 0.05, max: 0.10 },
-    ReaisTijolo: { min: 0.05, alvo: 0.10, max: 0.20 },
-    ReaisSoc:    { min: 0.00, alvo: 0.05, max: 0.10 },
-    Acoes:       { min: 0.05, alvo: 0.10, max: 0.15 },
-    MM:          { min: 0.00, alvo: 0.05, max: 0.10 },
-    Intl:        { min: 0.05, alvo: 0.10, max: 0.15 },
-    Caixa:       { min: 0.02, alvo: 0.05, max: 0.10 }
-  }
+export const CONTRAPARTES: Record<string, string> = {
+  Sob: 'Risco Soberano', Banc: 'Crédito Bancário (FGC)', Corp: 'Crédito Corporativo', Estr: 'Crédito Estruturado',
+  FRF: 'Fundos de Renda Fixa', Acoes: 'Ações (Risco de Mercado)', Alt: 'Alternativos (FIP / PE)', Imob: 'Imobiliário (FIIs / Fiagro)',
+  MM: 'Fundos Multimercado', Intl: 'Internacional', Cripto: 'Criptoativos', Caixa: 'Caixa / Liquidez', Deriv: 'Derivativo', Outros: 'Não identificado'
 };
 
 export const HORIZONTES: Record<string, [string, string]> = {
@@ -101,23 +60,12 @@ export const CHAVE_PASTA = 'bi-base-clientes:pasta-dono';
 export const CHAVE_CAD_ARQ = 'bi-base-clientes:cadastro-arquivo';
 export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
-export const CHAVE_POLITICAS = 'bi-base-clientes:politicas-investimento';
-export const CHAVE_BASE_BTG = 'bi-base-clientes:base-btg';
-export const CHAVE_FAIXAS_BASE = 'bi-base-clientes:faixas-base';
-export const CHAVE_FUND_GUIDE = 'bi-base-clientes:fund-guide';
-
-export const FAIXAS_PADRAO_BASE = [
-  { rotulo: 'Sem patrimônio', min: -Infinity, max: 0.01 },
-  { rotulo: 'Até 100 mil', min: 0.01, max: 100000 },
-  { rotulo: '100 a 500 mil', min: 100000, max: 500000 },
-  { rotulo: '500 mil a 1 mi', min: 500000, max: 1000000 },
-  { rotulo: '1 a 5 mi', min: 1000000, max: 5000000 },
-  { rotulo: 'Acima de 5 mi', min: 5000000, max: Infinity }
-];
 
 export const VERSOES_BI = [
-  { versao: '2026.12.01', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
-    'O B.I. volta para o repositório da Propósito Capital (proposito-capital/bi-consolidador). Endereço oficial: proposito-capital.github.io/bi-consolidador.',
+  { versao: '2026.12.01b', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
+    'O B.I. volta a ser o construído pela Propósito, agora no repositório da empresa (proposito-capital/bi-consolidador).',
+    'Saem as funções que não fazem parte do B.I.: Políticas de investimento (e as telas de alocação e risco de crédito contra a política), Base de Clientes (CRM / plano de negócio), cockpit, Fund Guide, leitor do Relatório de Performance e os botões "Posição diária" / "Extrato fechado".',
+    'O relatório volta a ter a seção "Contraparte" e as categorias de risco originais (FIP em Alternativos, FII em Imobiliário).',
   ] },
   { versao: '2026.11.11', data: '2026-11-11', autor: 'Vinicius + Claude', mudancas: [
     'ETF 5PRE11 (IT Now Pré) passa a ter estratégia Pré-fixado em todas as telas (o BTG manda como Renda Variável). Vale também para os extratos já carregados.',
@@ -128,17 +76,6 @@ export const VERSOES_BI = [
   { versao: '2026.10.27', data: '2026-10-27', autor: 'Vinicius + Claude', mudancas: [
     'Compromissadas aparecem como liquidez D+0 (curto prazo), com o nome "Compromissada" (antes saíam como debênture até o vencimento).',
     'CDBs de liquidez diária ficam juntos numa linha só ("CDB BTG Pactual — liquidez diária — N papéis"), sem separar por vencimento, e saem do quadro de papéis com vencimento.',
-  ] },
-  { versao: '2026.10.26', data: '2026-10-26', autor: 'Lucas + IA', mudancas: [
-    'Integração oficial da Base Fund Guide BTG (1.029 fundos mapeados por estratégia): classificação fidedigna por CNPJ e Nome, identificação automática de estratégias oficiais (Pós-fixado, Inflação, Retorno Absoluto MM, Renda Variável, Internacional, Alternativo) e suporte a upload dinâmico de planilhas FundGuide_*.xlsx.',
-  ] },
-  { versao: '2026.10.23', data: '2026-10-23', autor: 'Lucas + IA', mudancas: [
-    'Nova visão Base de Clientes (CRM / Plano de Negócio): leitura da Base BTG com segmentação por faixas de PL editáveis, PF vs PJ e exportação em Excel.',
-  ] },
-  { versao: '2026.10.22', data: '2026-10-22', autor: 'Lucas + IA', mudancas: [
-    'Casas gestoras: Contea, Carbyne, BRM, Apex, Eluja e Pignola consolidadas numa única gestora ("Contea / Carbyne / Apex / Pignola").',
-    'Emissores diretos: "Boa Safra" (CRA Boa Safra Sementes) não aparece mais como "Banco Safra".',
-    'Contea Valadier (FIC FIM em cota júnior de FIDC): classe Alternativos, risco Crédito Estruturado, liquidez por cotização.',
   ] },
   { versao: '2026.10.19', data: '2026-10-19', autor: 'Vinicius + Claude', mudancas: [
     'Casas gestoras: Carbyne, BRM e Apex aparecem juntas numa linha só ("Carbyne / BRM / Apex").',

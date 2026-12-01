@@ -9,14 +9,12 @@ import {
 } from './domain/pipeline';
 import {
   restaurarFontes,
-  restaurarPoliticas,
   lerLocal,
   registrar
 } from './domain/storage';
 import { associacoesNovas } from './domain/calculations';
 import {
   anexarExtrato,
-  abrirPoliticas,
   abrirHistorico,
   editarCadastro,
   perguntarUsuario,
@@ -27,20 +25,17 @@ import {
   limparCadLocal,
   baixarModelo,
   abrirExtratos,
-  perguntarDono,
-  abrirFundGuideModal
+  perguntarDono
 } from './components/views/modals';
 import {
   lerPasta,
   atualizarComPasta,
   processarArquivos,
-  processarArquivo,
   avisarPlanilhaAntiga,
   aplicarCadastro,
   lerCadastroDaPasta,
   setModalDonoHandler
 } from './parsers/pasta';
-import { baixarModeloPoliticaExcel } from './parsers/politicas-excel';
 import { gerarExemplo } from './parsers/reconciliar';
 import { renderCarteira } from './components/views/carteira';
 import {
@@ -63,14 +58,10 @@ import { gerarRelatorio } from './components/views/diagnostico';
 import { $, $$ } from './components/dom';
 import { esc, norm, clienteDaConta } from './components/formatters';
 
-import { renderBaseClientes } from './components/views/base-clientes';
-import { restaurarBaseBtg, restaurarFaixasBase, restaurarFundGuide } from './domain/storage';
-
 const DIMS: Record<string, string> = {
   classe: 'Classe de ativos',
   subclasse: 'Subclasse',
   estrategia: 'Estratégia de investimento',
-  riscoCredito: 'Risco de crédito',
   instituicao: 'Instituição custodiante'
 };
 
@@ -84,23 +75,10 @@ export function render() {
   if (S.aba === 'carteira') renderCarteira();
   if (S.aba === 'conta') renderConta();
   if (S.aba === 'ativo') renderAtivo();
-  if (S.aba === 'base') renderBaseClientes();
 }
 
 export function irPara(aba: string, rolar: boolean = true) {
   S.aba = aba;
-  const painelEl = $('#painel');
-  if (painelEl && (aba === 'base' || S.posicoes.length > 0 || S.baseBtg?.length > 0)) {
-    painelEl.hidden = false;
-  }
-  const vazioEl = $('#vazio');
-  if (vazioEl && (aba === 'base' || S.posicoes.length > 0 || S.baseBtg?.length > 0)) {
-    vazioEl.hidden = true;
-  }
-  const controlesEl = $('#controles');
-  if (controlesEl && (S.posicoes.length > 0 || S.baseBtg?.length > 0)) {
-    controlesEl.hidden = false;
-  }
   document.querySelectorAll('.abas button').forEach(b => {
     b.setAttribute('aria-selected', String((b as HTMLElement).dataset.aba === aba));
   });
@@ -110,7 +88,6 @@ export function irPara(aba: string, rolar: boolean = true) {
   render();
   if (rolar) window.scrollTo({ top: 0 });
 }
-(window as any).irPara = irPara;
 
 // Barra acima das abas: planilha do BTG carregada (arquivo, posição, lida em) e os botões de extratos
 function renderFontes() {
@@ -123,17 +100,12 @@ function renderFontes() {
       : `Planilha do BTG: <b>${esc(btg.arquivo || '–')}</b>${btg.dataRef ? ` · posição de ${esc(btg.dataRef)}` : ''}${lida(btg) ? ` · ${esc(lida(btg))}` : ''}`
     : 'Sem planilha do BTG carregada';
   const nExt = fs.filter(f => f.id !== 'BTG' && f.id !== 'EXEMPLO').length;
-  const nPol = S.politicasPorConta?.size || 0;
   const nNovos = associacoesNovas().length;
-  const nBase = S.baseBtg?.length || 0;
   const el = $('#fontes');
   if (el) el.innerHTML = `<span class="info-dados">${info}</span>` +
     `<button class="btn" data-acao="extratos" title="Planilha do BTG e extratos de cada cliente: data, quem enviou, substituir e remover">Extratos${nExt ? ` (${nExt})` : ''}</button>` +
-    `<button class="btn" data-acao="politicas" title="Gerenciar Políticas de Investimento em Excel por Conta (LGPD)">Políticas${nPol ? ` (${nPol})` : ''}</button>` +
-    `<button class="btn" data-acao="irbase" title="Base de Clientes BTG (CRM / Plano de Negócio)">Base de Clientes${nBase ? ` (${nBase})` : ''}</button>` +
     `<button class="btn" data-acao="atualizarpasta" title="Lê a pasta de posições e carrega os arquivos mais recentes">Atualizar com a pasta</button>` +
-    `<button class="btn" data-acao="addposicao" title="Carregar nova planilha de posições da base toda (D-0 / D-1) para acompanhar saldos e política">📊 + Posição diária</button>` +
-    `<button class="btn" data-acao="addextrato" title="Anexar extrato oficial mensal fechado de um cliente (PDF ou Excel)">📑 + Extrato do cliente</button>` +
+    `<button class="btn" data-acao="addextrato">+ Anexar extrato</button>` +
     (nNovos ? `<button class="btn" data-acao="salvarcad" title="Clientes associados a extratos que ainda não estão no cadastro permanente">Guardar ${nNovos === 1 ? '1 cliente novo' : `${nNovos} clientes novos`}</button>` : '');
   avisarCadastro();
 }
@@ -176,83 +148,13 @@ registrarCallbacksUI({
 setModalDonoHandler((ext: any) => perguntarDono(ext));
 
 /* ---------- Eventos ---------- */
-$('#btn-posicao')?.addEventListener('click', () => anexarExtrato({ modo: 'posicao' }));
-$('#btn-anexar')?.addEventListener('click', () => anexarExtrato({ modo: 'extrato' }));
+$('#btn-anexar')?.addEventListener('click', () => anexarExtrato());
 $('#btn-pasta')?.addEventListener('click', () => lerPasta());
-$('#btn-politicas')?.addEventListener('click', () => abrirPoliticas());
 $('#btn-historico')?.addEventListener('click', () => abrirHistorico());
-$('#btn-fund-guide')?.addEventListener('click', () => abrirFundGuideModal());
 $('#btn-cadastro')?.addEventListener('click', () => editarCadastro());
 $('#btn-usuario')?.addEventListener('click', () => perguntarUsuario());
-function carregarBaseBtgArquivo() {
-  const inp = $('#input-base-btg') as HTMLInputElement;
-  if (inp) {
-    inp.click();
-  }
-}
-
-const inputBaseBtg = $('#input-base-btg') as HTMLInputElement;
-if (inputBaseBtg) {
-  inputBaseBtg.addEventListener('change', async () => {
-    const f = inputBaseBtg.files?.[0];
-    if (!f) return;
-    const aviso = $('#aviso-carga');
-    try {
-      if (aviso) {
-        aviso.textContent = `Carregando Base BTG (${f.name})…`;
-        aviso.hidden = false;
-      }
-      await processarArquivo(f);
-      irPara('base');
-    } catch (err: any) {
-      const errEl = $('#erro');
-      if (errEl) {
-        errEl.textContent = `Erro ao ler Base BTG: ${err.message || err}`;
-        errEl.hidden = false;
-      }
-    } finally {
-      if (aviso) aviso.hidden = true;
-      inputBaseBtg.value = '';
-    }
-  });
-}
-
-const inputFundGuide = $('#input-fund-guide') as HTMLInputElement;
-if (inputFundGuide) {
-  inputFundGuide.addEventListener('change', async () => {
-    const f = inputFundGuide.files?.[0];
-    if (!f) return;
-    const aviso = $('#aviso-carga');
-    try {
-      if (aviso) {
-        aviso.textContent = `Carregando Fund Guide (${f.name})…`;
-        aviso.hidden = false;
-      }
-      await processarArquivo(f);
-    } catch (err: any) {
-      const errEl = $('#erro');
-      if (errEl) {
-        errEl.textContent = `Erro ao ler Fund Guide: ${err.message || err}`;
-        errEl.hidden = false;
-      }
-    } finally {
-      if (aviso) aviso.hidden = true;
-      inputFundGuide.value = '';
-    }
-  });
-}
-
-$('#btn-vazio-posicao')?.addEventListener('click', e => { e.stopPropagation(); anexarExtrato({ modo: 'posicao' }); });
-$('#btn-vazio-extrato')?.addEventListener('click', e => { e.stopPropagation(); anexarExtrato({ modo: 'extrato' }); });
-$('#card-vazio-posicao')?.addEventListener('click', () => anexarExtrato({ modo: 'posicao' }));
-$('#card-vazio-extrato')?.addEventListener('click', () => anexarExtrato({ modo: 'extrato' }));
-$('#btn-vazio-base')?.addEventListener('click', e => { e.stopPropagation(); carregarBaseBtgArquivo(); });
-$('#card-vazio-base')?.addEventListener('click', () => carregarBaseBtgArquivo());
-$('#btn-vazio-fundguide')?.addEventListener('click', e => { e.stopPropagation(); abrirFundGuideModal(); });
-$('#card-vazio-fundguide')?.addEventListener('click', () => abrirFundGuideModal());
 $('#btn-vazio-pasta')?.addEventListener('click', e => { e.stopPropagation(); lerPasta(); });
-$('#btn-vazio-anexar')?.addEventListener('click', e => { e.stopPropagation(); anexarExtrato({ modo: 'extrato' }); });
-$('#drop')?.addEventListener('click', () => anexarExtrato());
+$('#btn-vazio-anexar')?.addEventListener('click', e => { e.stopPropagation(); anexarExtrato(); });
 
 $('#drop')?.addEventListener('keydown', e => {
   const ev = e as KeyboardEvent;
@@ -517,12 +419,8 @@ document.addEventListener('click', e => {
     if (tipo === 'conta') abrirConta(alvo);
     if (tipo === 'unidade') abrirUnidade(alvo);
     if (tipo === 'rmfonte') removerFonte(alvo);
-    if (tipo === 'addposicao') anexarExtrato({ modo: 'posicao' });
-    if (tipo === 'addextrato') anexarExtrato({ modo: 'extrato' });
+    if (tipo === 'addextrato') anexarExtrato();
     if (tipo === 'extratos') abrirExtratos();
-    if (tipo === 'politicas') abrirPoliticas();
-    if (tipo === 'irbase') irPara('base');
-    if (tipo === 'modelo-politica') baixarModeloPoliticaExcel();
     if (tipo === 'atualizarpasta') atualizarComPasta();
     if (tipo === 'salvarcad') salvarNovos();
     if (tipo === 'relatorio') gerarRelatorio();
@@ -613,27 +511,9 @@ async function bootstrap() {
     if (!lerLocal(CHAVE_USUARIO, '')) perguntarUsuario();
   }
 
-  await restaurarPoliticas();
-  await restaurarFaixasBase();
-  await restaurarBaseBtg();
-  await restaurarFundGuide();
   await restaurarFontes();
   avisarPlanilhaAntiga();
-
-  if (S.baseBtg.length > 0 && S.posicoes.length === 0) {
-    const vazioEl = $('#vazio');
-    if (vazioEl) vazioEl.hidden = true;
-    const painelEl = $('#painel');
-    if (painelEl) painelEl.hidden = false;
-    const controlesEl = $('#controles');
-    if (controlesEl) controlesEl.hidden = false;
-    const abasEl = $('#abas');
-    if (abasEl) abasEl.hidden = false;
-    renderFontes();
-    irPara('base');
-  } else {
-    render();
-  }
+  render();
 }
 
 bootstrap();

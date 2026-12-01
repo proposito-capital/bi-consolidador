@@ -1,7 +1,6 @@
 import { S } from '../../domain/state';
 import {
   CLASSES_EST,
-  RISCO_CREDITO,
   CONTRAPARTES,
   HORIZONTES,
   JANELAS,
@@ -15,7 +14,7 @@ import {
   divPrecisa,
   somaLista
 } from '../../domain/precision';
-import { obterPoliticaDe, registrar } from '../../domain/storage';
+import { registrar } from '../../domain/storage';
 import { $ } from '../dom';
 import {
   esc,
@@ -32,15 +31,10 @@ import {
 } from '../formatters';
 import { IMG_P_CAPA, IMG_BTG_CAPA, IMG_LOGO_PADRAO } from './report-assets';
 import { DIAG_REPORT_CSS } from '../../styles/report-styles';
-import { buscarFundoGuia } from '../../parsers/fund-guide';
 
 // --- Diagnóstico e Enriquecimento de Ativos ---
-// Grupo consolidado (mesma casa gestora): Contea, Carbyne, BRM, Apex, Eluja e Pignola
-export const GESTORA_GRUPO_CONTEA = 'Contea / Carbyne / Apex / Pignola';
 // De-para de ativos já identificados (seção 4.4 do padrão)
 export const DEPARA = [
-  // FIC FIM que investe em cota júnior (subordinada) de FIDC: o nome não diz "FIDC", então o enquadramento é manual
-  { re: /\bVALADIER\b/, classe: 'Alt', contraparte: 'Estr', gestor: GESTORA_GRUPO_CONTEA, carac: 'FIDC — cota júnior (subordinada)', prazo: 'L', janela: 'cot', veiculo: 'FIDC' },
   { re: /\b5PRE11\b/, nome: 'ETF 5PRE11 — IT Now Pré', classe: 'Pre', contraparte: 'Sob', gestor: 'Itaú Asset', carac: 'Títulos públicos pré', prazo: 'M', janela: 'd2' },
   { re: /\bSMAL11\b/, nome: 'ETF SMAL11 — iShares Small Caps', classe: 'Acoes', contraparte: 'Acoes', gestor: 'BlackRock / iShares', carac: 'ETF small caps', prazo: 'L', janela: 'd2' },
   { re: /\bBOVA11\b/, nome: 'ETF BOVA11 — iShares Ibovespa', classe: 'Acoes', contraparte: 'Acoes', gestor: 'BlackRock / iShares', carac: 'ETF Ibovespa', prazo: 'L', janela: 'd2' },
@@ -55,25 +49,15 @@ export const DEPARA = [
   { re: /\bKNCR11\b/, classe: 'FII', contraparte: 'Imob', gestor: 'Kinea', carac: 'FII de recebíveis' },
   { re: /\bCTSE11\b/, emissor: 'CL Sites S.A. (grupo Clemar)', setor: 'Torres de telecom' },
   { re: /\bCJEN13\b/, emissor: 'TESC — Terminal Santa Catarina', setor: 'Terminal portuário' },
-  // Mapeamentos específicos de Risco de Crédito solicitados pelo escritório
-  { re: /\bKINEA OPORTUNIDADE/i, contraparte: 'Corp', gestor: 'Kinea', carac: 'Crédito Privado Corporativo' },
-  { re: /\bMAG CASH 10/i, contraparte: 'Banc', gestor: 'Mongeral Aegon', carac: 'Crédito Bancário' },
-  { re: /\bMCA\b|\bMCA II\b/i, contraparte: 'Estr', gestor: 'MAG / MCA', carac: 'Crédito Estruturado (FIDC)' },
-  { re: /\bBRADESCO ZUPO\b/i, contraparte: 'Banc', gestor: 'Bradesco Asset', carac: 'Crédito Bancário' },
-  { re: /\bSPARTA TOP\b/i, contraparte: 'Corp', gestor: 'Sparta', carac: 'Crédito Privado Corporativo' },
-  { re: /\bABSOLUTE CRETA\b/i, contraparte: 'Corp', gestor: 'Absolute', carac: 'Crédito Privado Corporativo' },
-  { re: /\bBTG CRED CORP\b|\bCRED CORP\b/i, contraparte: 'Corp', gestor: 'BTG Pactual', carac: 'Crédito Privado Corporativo' },
-  { re: /\bCDB\b/i, contraparte: 'Banc', carac: 'Crédito Bancário' },
 ];
-// Casas gestoras reconhecidas pelo nome do veículo (o grupo consolidado fica no topo para ter prioridade)
+// Casas gestoras reconhecidas pelo nome do veículo
 export const GESTORAS = [
-  [/CONTEA|CARBYNE|\bBRM\b|\bAPEX\b|ELUJA|PIGNOLA/, GESTORA_GRUPO_CONTEA],
   [/\bBTG\b/, 'BTG Pactual'], [/\bITAU\b|\bIT NOW\b/, 'Itaú Asset'], [/ISHARES|BLACKROCK/, 'BlackRock / iShares'], [/\bJGP/, 'JGP'],
   [/CAPITANIA/, 'Capitânia'], [/GALAPAGOS/, 'Galapagos Capital'], [/JIVE/, 'JiveMauá BossaNova'], [/\bZION\b/, 'Zion Capital'],
-  [/\bSEVEN\b/, 'Seven'],
-  [/\bLCP\b/, 'LCP'], [/KAPITALO/, 'Kapitalo'], [/\bSAF\b|(?<!BOA )SAFRA/, 'Safra Asset'], [/\bTREND\b/, 'XP Asset (Trend)'], [/DANTE|SINGULAR/, 'Dante / Singular'],
+  [/\bAPEX\b/, 'Carbyne / BRM / Apex'], [/PIGNOLA/, 'Pignola'], [/CONTEA/, 'Contea'], [/CARBYNE|\bBRM\b/, 'Carbyne / BRM / Apex'], [/\bSEVEN\b/, 'Seven'],
+  [/\bLCP\b/, 'LCP'], [/KAPITALO/, 'Kapitalo'], [/\bSAF\b|SAFRA/, 'Safra Asset'], [/\bTREND\b/, 'XP Asset (Trend)'], [/DANTE|SINGULAR/, 'Dante / Singular'],
   [/\bSORI\b/, 'Sori'], [/KINEA/, 'Kinea'], [/\bSPX\b/, 'SPX'], [/\bVERDE\b/, 'Verde'], [/LEGACY/, 'Legacy'], [/\bARX\b/, 'ARX'],
-  [/AZ QUEST/, 'AZ Quest'], [/SPARTA/, 'Sparta'], [/VINCI/, 'Vinci'], [/PATRIA/, 'Pátria'], [/\bXP\b/, 'XP Asset'],
+  [/AZ QUEST/, 'AZ Quest'], [/SPARTA/, 'Sparta'], [/VINCI/, 'Vinci'], [/PATRIA/, 'Pátria'], [/\bXP\b/, 'XP Asset'], [/ELUJA/, 'Carbyne / BRM / Apex'],
   [/VANGUARD/, 'Vanguard'], [/INVESCO/, 'Invesco'], [/SCHWAB/, 'Charles Schwab'], [/JPMORGAN/, 'JPMorgan'], [/SPDR|STATE STREET/, 'State Street'], [/SULAMERICA/, 'SulAmérica'],
 ];
 export const SEM_ACENTO = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
@@ -92,8 +76,7 @@ export const nomeLimpo = s => String(s).toLowerCase().split(/\s+/).map((w, i) =>
 export function emissorCurto(s: any) {
   if (!s) return null;
   const n = SEM_ACENTO(s);
-  // "Boa Safra" (Boa Safra Sementes, emissora de CRA) vem antes do Banco Safra, que não pode pegar "BOA SAFRA"
-  const fixos: [RegExp, string][] = [[/BTG PACTUAL/, 'BTG Pactual'], [/NACIONAL DESENV|BNDES/, 'BNDES'], [/BOA SAFRA/, 'Boa Safra Sementes'], [/(?<!BOA )SAFRA/, 'Banco Safra'], [/VOTORANTIM/, 'Banco Votorantim'],
+  const fixos: [RegExp, string][] = [[/BTG PACTUAL/, 'BTG Pactual'], [/NACIONAL DESENV|BNDES/, 'BNDES'], [/SAFRA/, 'Banco Safra'], [/VOTORANTIM/, 'Banco Votorantim'],
     [/B ?B ?M\b/, 'Banco BBM'], [/ABC BRASIL/, 'Banco ABC Brasil'], [/BACEN|TESOURO/, 'Tesouro Nacional'], [/ITAU/, 'Itaú Unibanco'], [/BRADESCO/, 'Bradesco'],
     // Nomes curtos de emissores já vistos (como nos relatórios do escritório)
     [/COSERN/, 'Cosern'], [/WTE BIOGAS/, 'WTE Biogás Franca'], [/MULTIPLAN/, 'Multiplan'], [/MOMA/, 'Moma Residence'], [/RAIZEN/, 'Raízen'],
@@ -145,38 +128,27 @@ export function dgEnriquecer(p: any, base: Date) {
   else if (m === 'coe') classe = intl ? 'Intl' : 'Alt';
   else if (m === 'criptoativos') classe = 'Cripto';
   else if (ehLista) classe = intl ? 'Intl' : 'Acoes';
-  else if (ehFIDC) classe = 'Pos';
+  else if (ehFIDC) classe = 'Alt';
   else if (estrK === 'Acoes' && intl) classe = 'Intl';
   else classe = estrK || (ehTP ? 'Infl' : 'Outros');
 
-  // Risco de Crédito (de quem é o risco) — visão independente da classe com look-through
+  // Contraparte (de quem é o risco) — visão independente da classe
   let cp;
   if (classe === 'Caixa') cp = 'Caixa';
   else if (deriv) cp = 'Deriv';
   else if (exterior) cp = 'Intl';
   else if (dp.contraparte) cp = dp.contraparte;
-  else if (p.contraparte) cp = p.contraparte;
-  else if (p.riscoCredito) cp = p.riscoCredito;
   else if (ehTP || (ehFundo && tem(/ (tesouro|selic|ntn|lft|ltn) /))) cp = 'Sob';
   else if (ehBanc || m === 'coe') cp = 'Banc';
   else if (ehPriv) cp = 'Corp';
-  else if (ehFIDC || tem(/ (mca|fidc|estruturado) /)) cp = 'Estr';
+  else if (ehFIDC) cp = 'Estr';
   else if (m === 'criptoativos') cp = 'Cripto';
-  else if (ehFIP || classe === 'Alt') cp = (tem(/ (divida|debenture|credito) /) ? 'Estr' : 'ReaisSoc');
-  else if (ehFII) {
-    const ehTij = tem(/ (logistica|galpao|galpoes|shopping|shoppings|lajes|renda urbana|hospital|hospitais|imoveis|predio|tijolo) /) || /\b(hglg|knri|xpml|visc|btlg|hgru|vilg|knl1|hgre|alzr)\d{1,2}\b/i.test(bruto);
-    const ehPapel = tem(/ (recebiveis|cri|cra|credito|debentures|infra) /) || /\b(kncr|cpta|jgpx|gcra|jmbi|bdif)\d{1,2}\b/i.test(bruto);
-    cp = ehPapel ? 'Estr' : 'ReaisTijolo';
-  }
+  else if (ehFIP || classe === 'Alt') cp = 'Alt';
+  else if (ehFII) cp = 'Imob';
   else if (classe === 'Acoes') cp = 'Acoes';
   else if (classe === 'Intl') cp = 'Intl';
-  else if (ehFundo || ehFIDC) {
-    if (tem(/ (mca|fidc|estruturado) /)) cp = 'Estr';
-    else if (tem(/ (mag cash|zupo|bancario|pos fixado|di simples|referenciado di|tesouraria) /)) cp = 'Banc';
-    else if (classe === 'MM' && !tem(/ (crpr|credito|deb) /)) cp = 'MM';
-    else cp = 'Corp';
-  }
   else if (classe === 'MM') cp = 'MM';
+  else if (ehFundo && ['Pos', 'Infl', 'Pre'].includes(classe)) cp = 'FRF';
   else cp = 'Outros';
 
   // Casa gestora (quem administra o veículo) x emissor direto (devedor final)
@@ -207,54 +179,16 @@ export function dgEnriquecer(p: any, base: Date) {
   // CDB do próprio banco custodiante a até 100% do CDI: liquidez diária
   const instNome = { BTG: 'BTG Pactual', Safra: 'Banco Safra' }[p.instituicao] || p.instituicao;
   const liqDiaria = ehBanc && classe === 'Pos' && tem(/ cdb /) && (!txIdx || txIdx <= 100.5) && emissorCurto(p.emissor) === instNome;
-
-  // Procura liquidez/prazo de resgate informado na posição, no Fund Guide ou no texto
-  let liqFundo = p.liquidez;
-  if (!liqFundo && (ehFundo || ehFIDC)) {
-    const g = buscarFundoGuia(p.nomeAtivo, p.cnpj);
-    if (g?.liquidez) liqFundo = g.liquidez;
-  }
-  if (!liqFundo && (ehFundo || ehFIDC)) {
-    const mD = String(p.nomeAtivo || '').match(/\b(D\+\d+)\b/i) || String(p.taxaTexto || '').match(/\b(D\+\d+)\b/i);
-    if (mD) liqFundo = mD[1].toUpperCase();
-  }
-  if (liqFundo && !p.liquidez) {
-    p.liquidez = liqFundo;
-  }
-
   let prazo, janela;
   if (classe === 'Caixa') { prazo = 'C'; janela = 'dia'; }
-  else if (dp.prazo || dp.janela) { prazo = dp.prazo || 'L'; janela = dp.janela && dp.janela !== 'd2' ? dp.janela : 'bolsa'; }
+  else if (dp.prazo || dp.janela) { prazo = dp.prazo || 'L'; janela = 'bolsa'; }
   else if (m === 'previdencia') { prazo = 'L'; janela = 'prev'; }
   else if (ehFIP || tem(/ d 366 /)) { prazo = 'L'; janela = 'cot'; }
   else if (ehLista || exterior) { prazo = 'L'; janela = 'bolsa'; }
   else if (m === 'criptoativos') { prazo = 'L'; janela = 'dia'; }
-  else if (ehFundo || ehFIDC) {
-    if (classe === 'Pos' && tem(/ (di|selic|liquidez|simples|tesouro|referenciado|referen) /) && (!liqFundo || /D\+[01]\b/i.test(liqFundo))) {
-      prazo = 'C';
-      janela = 'dia';
-    } else if (liqFundo) {
-      const mDias = liqFundo.match(/D\+(\d+)/i);
-      const dias = mDias ? parseInt(mDias[1], 10) : null;
-      if (dias !== null) {
-        if (dias <= 1) {
-          prazo = 'C';
-          janela = 'dia';
-        } else if (dias <= 5) {
-          prazo = 'C';
-          janela = `d${dias}`;
-        } else {
-          prazo = dias <= 730 ? 'M' : 'L';
-          janela = `d${dias}`;
-        }
-      } else {
-        prazo = ['Alt', 'Acoes', 'Intl'].includes(classe) ? 'L' : 'M';
-        janela = 'cot';
-      }
-    } else {
-      prazo = ['Alt', 'Acoes', 'Intl'].includes(classe) || ehFIDC ? 'L' : 'M';
-      janela = 'cot';
-    }
+  else if (ehFundo) {
+    if (classe === 'Pos' && tem(/ (di|selic|liquidez|simples|tesouro|referenciado|referen) /)) { prazo = 'C'; janela = 'dia'; }
+    else { prazo = ['Alt', 'Acoes', 'Intl'].includes(classe) || ehFIDC ? 'L' : 'M'; janela = 'cot'; }
   }
   else if (tem(/ automatico /) || tem(/ automa co /) || liqDiaria || ehComp) { prazo = 'C'; janela = 'dia'; }
   else if (anos !== null) { prazo = anos <= 2 ? 'M' : 'L'; janela = 'venc'; }
@@ -289,22 +223,19 @@ export function dgEnriquecer(p: any, base: Date) {
   }
   else if (exterior) carac = `${p.subclasse}${p.usd ? ' • US$ ' + num(p.usd) : ''}`;
   else if (ehFIP) carac = tem(/ (mercados privados|private) /) ? 'Private equity' : 'FIP';
-  else if (ehFIDC) carac = ['FIDC', liqFundo ? `resgate ${liqFundo}` : ''].filter(Boolean).join(' • ');
+  else if (ehFIDC) carac = 'FIDC';
   else if (ehFII) carac = 'FII listado';
   else if (acaoDireta) carac = 'Ação listada';
   else if (ehLista) carac = 'ETF / ativo listado';
   else if (m === 'previdencia') carac = nomeLimpo(p.nomeAtivo).replace(/\b(FI|FIC|RF|Ref|DI|FIM|FIA|FC)\b/g, '').replace(/\s+/g, ' ').trim();
-  else if (ehFundo) {
-    const baseFundo = { Pos: 'Fundo pós-fixado', Infl: 'Fundo de inflação', Pre: 'Fundo pré-fixado', MM: 'Multimercado', Acoes: 'Fundo de ações', Intl: 'Fundo internacional', Alt: 'Fundo alternativo' }[classe] || 'Fundo';
-    carac = [baseFundo, liqFundo ? `resgate ${liqFundo}` : ''].filter(Boolean).join(' • ');
-  }
+  else if (ehFundo) carac = { Pos: 'Fundo pós-fixado', Infl: 'Fundo de inflação', Pre: 'Fundo pré-fixado', MM: 'Multimercado', Acoes: 'Fundo de ações', Intl: 'Fundo internacional', Alt: 'Fundo alternativo' }[classe] || 'Fundo';
   else carac = p.estrategia || '—';
 
   // Veículo (como o dinheiro está aplicado), para abrir cada classe: fundo, título público, CDB, crédito privado…
-  const veiculo = dp.veiculo || (p.receber ? 'Valores a receber' : classe === 'Caixa' ? 'Conta corrente' : m === 'previdencia' ? 'Previdência' : deriv ? 'Derivativos' : ehTP ? 'Título público'
+  const veiculo = p.receber ? 'Valores a receber' : classe === 'Caixa' ? 'Conta corrente' : m === 'previdencia' ? 'Previdência' : deriv ? 'Derivativos' : ehTP ? 'Título público'
     : ehBanc ? 'Renda fixa bancária' : ehPriv ? 'Crédito privado (CRI, CRA, debênture)' : m === 'coe' ? 'COE' : ehFIP ? 'FIP' : ehFIDC ? 'FIDC'
     : ehFII ? 'FII / Fiagro' : acaoDireta ? 'Ações' : exteriorDireto ? 'Ativos no exterior' : exterior ? 'Fundos e ETFs no exterior'
-    : m === 'criptoativos' ? 'Criptoativos' : ehLista ? 'ETF' : ehFundo ? 'Fundos' : 'Outros');
+    : m === 'criptoativos' ? 'Criptoativos' : ehLista ? 'ETF' : ehFundo ? 'Fundos' : 'Outros';
   return { p, v: valor(p), classe, cp, direto, ge, papel, fgc, prazo, janela, anos, confirmado, nome, carac, veiculo, intl: classe === 'Intl' };
 }
 
@@ -351,7 +282,7 @@ export function donutDG(dados, centro, total) {
 export const rsDG = v => brl(v);
 export const pcDG = v => pct(v, 2);
 export const nAtivos = n => `${n} ${n === 1 ? 'ativo' : 'ativos'}`;
-export const secaoDG = (n, titulo, sub, corpo, grupo = '') => `<section class="rel-sec${grupo === 'consolidacao_integrada' ? ' sec-apenas-rel' : ''}" data-grupo="${grupo}"${grupo === 'consolidacao_integrada' ? ' style="display:none"' : ''}><div class="rel-cab"><span class="rel-num">${n}</span><div><h2 class="rel-h2">${esc(titulo)}</h2><p class="rel-sub">${esc(sub)}</p></div></div>${corpo}</section>`;
+export const secaoDG = (n, titulo, sub, corpo, grupo = '') => `<section class="rel-sec" data-grupo="${grupo}"><div class="rel-cab"><span class="rel-num">${n}</span><div><h2 class="rel-h2">${esc(titulo)}</h2><p class="rel-sub">${esc(sub)}</p></div></div>${corpo}</section>`;
 // Caixa de leitura: a análise em prosa curta que fecha cada bloco (seção 7 do padrão)
 export const obsDG = (textos, titulo = 'Leitura', max = 3) => {
   const t = textos.filter(Boolean).slice(0, max);
@@ -571,56 +502,6 @@ export function renderDiag(s: any, P: any[]) {
     sec('Consolidação Patrimonial', multiInst ? 'Onde o patrimônio está custodiado, de quem é cada carteira e como cada classe se divide entre as instituições.' : multi ? `Como o patrimônio se divide entre ${porFamilia ? 'os titulares' : 'as contas'} e de quem é o risco de cada real.` : 'O tamanho da carteira, onde ela está e de quem é o risco de cada real.', corpo);
   }
 
-  /* 01b — Consolidação Patrimonial (Integrada: Custódia + Rosca e Classes) */
-  grupo('consolidacao_integrada', 'Consolidação Patrimonial (Integrada: Custódia + Rosca e Classes)', false);
-  {
-    const usdTot = somaLista(L, x => x.p.usd);
-    let k = kpiDG('Patrimônio consolidado', rsDG(total), `${brutos.length} posições • ${contas.length} ${contas.length === 1 ? 'conta' : 'contas'}${insts.length > 1 ? ' em ' + insts.join(', ') : ''}${vTransito ? ` • + ${rsDG(vTransito)} em trânsito, fora da análise` : ''}`, 'main');
-    const tops = multi ? titulares.slice(0, titulares.length > 2 ? 1 : 2) : [];
-    for (const t of tops) k += kpiDG(rotTit(t.k), rsDG(t.v), `${pcT(t.v)} • ${[...new Set(t.itens.map(x => x.p.conta))].map(c => 'conta ' + c).join(', ')}`, '', t.v / total);
-    if (multi && titulares.length > 2) k += kpiDG(porFamilia ? 'Clientes' : 'Contas', String(titulares.length), titulares.map(t => curto(t.k)).join(', '));
-    if (!multi) k += kpiDG('Classes de ativo', String(classes.length), `maior: ${CLASSES_EST[classes[0].k]} (${pcT(classes[0].v)})`);
-    if (!multi && !vPrev) k += kpiDG('Instituições', String(insts.length), insts.map(i => i === 'BTG' ? 'BTG Pactual' : i).join(', '));
-    k += vPrev && !intl ? kpiDG('Previdência', pcT(vPrev), `${rsDG(vPrev)} • ${nPlanos} ${nPlanos === 1 ? 'plano' : 'planos'}`, '', vPrev / total)
-               : kpiDG('Exposição internacional', pcT(intl), intl ? `${rsDG(intl)}${usdTot ? ` • US$ ${num(usdTot)} no exterior` : ''}` : 'Carteira 100% Brasil, 100% em reais');
-
-    // Onde o Patrimônio está Custodiado: Tabela detalhando instituição, número da conta, titular (PF ou PJ/Holding), data-base, valor financeiro e % da carteira
-    const porConta = agruparDG(L, x => x.p.conta);
-    const titularConta = (g: any) => {
-      const p = g.itens[0].p, d = S.descConta?.get(g.k);
-      if (d) return /^(pessoa f|pf$)/i.test(d) ? `${p.clienteNome} — PF` : /^PJ\s*[—-]/i.test(d) ? d.replace(/^PJ\s*[—-]\s*/i, '') + ' — PJ' : d;
-      const t = p.titular || p.nome;
-      return t && !soPrimeiroNome(t) && norm(t) !== norm(p.clienteNome) ? nomeProprio(t) : p.clienteNome;
-    };
-    const dataConta = (g: any) => { const dt = g.itens.map((x: any) => x.p.data).filter(Boolean); return dt.length ? dataBR(new Date(Math.max(...dt))) : '—'; };
-    const tabCustodia = tabelaDG([
-      { rot: 'Instituição', w: '16%', l: 1, f: (g: any) => esc(NOME_INST[g.itens[0].p.instituicao] || g.itens[0].p.instituicao) },
-      { rot: 'Conta', w: '14%', l: 1, f: (g: any) => esc(String(g.k).replace(new RegExp('^' + g.itens[0].p.instituicao + '\\s+'), '')) },
-      { rot: 'Titular', w: '30%', l: 1, f: (g: any) => `<span class="nm">${esc(titularConta(g))}</span>` },
-      { rot: 'Data-base', w: '12%', l: 1, f: (g: any) => dataConta(g) },
-      { rot: 'Valor (R$)', w: '16%', f: (g: any) => rsDG(g.v) },
-      { rot: '% cart.', w: '12%', f: (g: any) => pcT(g.v) },
-    ], porConta, ['TOTAL CONSOLIDADO', `${porConta.length} ${porConta.length === 1 ? 'conta' : 'contas'}`, '', '', rsDG(total), '100,00%']);
-
-    // Gráfico Donut (Rosca) e Tabela de Classes
-    const positivas = classes.filter(c => c.v > 0);
-    const somaPos = somaLista(positivas, c => c.v);
-    const rosca = donutDG(positivas.map(c => ({ pct: divPrecisa(c.v, somaPos) * 100, cor: cor.get(c.k), rot: CLASSES_EST[c.k] })), multi ? 'Consolidado' : 'Carteira', brlCurto(total).replace(/ mi$/, ' MM'));
-    const tabClasses = tabelaDG([
-      { rot: 'Classe estratégica', w: '26%', l: 1, f: c => `${sw(c.k)}<span class="nm">${esc(CLASSES_EST[c.k])}</span>` },
-      { rot: 'Valor (R$)', w: '17%', f: c => rsDG(c.v) },
-      { rot: '%', w: '9%', f: c => pcT(c.v) },
-      { rot: 'Nº', w: '6%', f: c => c.itens.length },
-      { rot: 'Composição', w: '42%', l: 1, cls: 'ativos', f: c => listaNomes(c.itens) },
-    ], classes, ['TOTAL CONSOLIDADO', rsDG(total), '100,00%', L.length, `${contas.length} ${contas.length === 1 ? 'conta' : 'contas'} • ${insts.map(i => i === 'BTG' ? 'BTG Pactual' : i).join(', ')}`]);
-
-    let corpoInt = `<div class="kpis-dg">${k}</div>` +
-      bl('custodia', 'Onde o patrimônio está custodiado', true, `<div class="box-k bloco-dg">Onde o patrimônio está custodiado <span class="bk-x">instituição, conta, titular e data-base</span></div>${tabCustodia}`) +
-      bl('classes', 'Alocação por classe estratégica (Donut e Tabela)', true, `<div class="box-k bloco-dg">Alocação por classe estratégica <span class="bk-x">visão consolidada com look-through</span></div><div class="dg-classe"><div class="dg-rosca">${rosca}</div><div>${tabClasses}</div></div>`);
-
-    sec('Consolidação Patrimonial', 'Visão consolidada da carteira: onde o patrimônio está custodiado e alocação estratégica por classe.', corpoInt);
-  }
-
   /* 02 — Alocação por classe estratégica */
   grupo('classes', 'Alocação por classe estratégica');
   {
@@ -674,147 +555,15 @@ export function renderDiag(s: any, P: any[]) {
     sec('Alocação por Classe Estratégica', 'A que cada real está de fato atrelado, após o look-through de fundos, FIPs, FIIs, ETFs e previdência.', corpo + obsDG(textos, 'Como a carteira se organiza', 4));
   }
 
-  /* 02b — Alocação por Classe Estratégica Vs Política de Investimentos */
-  grupo('politica_classes', 'Alocação vs. Política de Investimentos', true);
-  {
-    const pol = obterPoliticaDe(s);
-    const polCl = pol.classes || {};
-    const positivas = classes.filter(c => c.v > 0);
-    const somaPos = somaLista(positivas, c => c.v);
-    const rosca = donutDG(positivas.map(c => ({ pct: divPrecisa(c.v, somaPos) * 100, cor: cor.get(c.k), rot: CLASSES_EST[c.k] })), 'Alocação Atual', brlCurto(total).replace(/ mi$/, ' MM'));
-    
-    const tabClasses = tabelaDG([
-      { rot: 'Classe estratégica', w: '35%', l: 1, f: c => `${sw(c.k)}<span class="nm">${esc(CLASSES_EST[c.k])}</span>` },
-      { rot: 'Valor (R$)', w: '25%', f: c => rsDG(c.v) },
-      { rot: '% carteira', w: '20%', f: c => pcT(c.v) },
-      { rot: 'Nº ativos', w: '20%', f: c => c.itens.length },
-    ], classes, ['TOTAL', rsDG(total), '100,00%', L.length]);
-
-    const linhasPol = classes.map(c => {
-      const pReg = polCl[c.k] || { min: 0, alvo: c.v / total, max: 1 };
-      const pctAtual = c.v / total;
-      let status = 'Enquadrado', statusCls = 'st-ok';
-      if (pctAtual < pReg.min - 0.0001) { status = 'Abaixo do Mínimo'; statusCls = 'st-al'; }
-      else if (pctAtual > pReg.max + 0.0001) { status = 'Acima do Máximo'; statusCls = 'st-er'; }
-      return { c, pReg, pctAtual, status, statusCls };
-    });
-
-    const tabPolitica = tabelaDG([
-      { rot: 'Classe', w: '28%', l: 1, f: r => `${sw(r.c.k)}<span class="nm">${esc(CLASSES_EST[r.c.k].split(' (')[0])}</span>` },
-      { rot: 'Mínimo', w: '14%', f: r => pcDG(r.pReg.min) },
-      { rot: 'Alvo', w: '14%', f: r => pcDG(r.pReg.alvo) },
-      { rot: 'Máximo', w: '14%', f: r => pcDG(r.pReg.max) },
-      { rot: 'Atual', w: '14%', f: r => pcDG(r.pctAtual) },
-      { rot: 'Status', w: '16%', l: 1, f: r => `<span class="${r.statusCls}">${r.status}</span>` },
-    ], linhasPol);
-
-    const movsEnquadramento = [];
-    for (const r of linhasPol) {
-      const vAtual = r.c.v;
-      const vMin = multPrecisa(r.pReg.min, total);
-      const vMax = multPrecisa(r.pReg.max, total);
-      const vAlvo = multPrecisa(r.pReg.alvo, total);
-      if (r.pctAtual < r.pReg.min - 0.0001) {
-        movsEnquadramento.push({
-          c: r.c,
-          tipo: 'Aplicar',
-          motivo: `Abaixo do mínimo (${pcDG(r.pctAtual)} < ${pcDG(r.pReg.min)})`,
-          deltaMin: subPrecisa(vMin, vAtual),
-          deltaAlvo: subPrecisa(vAlvo, vAtual),
-          cls: 'st-al'
-        });
-      } else if (r.pctAtual > r.pReg.max + 0.0001) {
-        movsEnquadramento.push({
-          c: r.c,
-          tipo: 'Resgatar',
-          motivo: `Acima do teto (${pcDG(r.pctAtual)} > ${pcDG(r.pReg.max)})`,
-          deltaMin: subPrecisa(vAtual, vMax),
-          deltaAlvo: subPrecisa(vAtual, vAlvo),
-          cls: 'st-er'
-        });
-      }
-    }
-
-    const htmlMovs = movsEnquadramento.length ? tabelaDG([
-      { rot: 'Ação Recomendada', w: '26%', l: 1, f: m => `<span class="${m.cls}"><b>${m.tipo}</b> em ${esc(CLASSES_EST[m.c.k].split(' (')[0])}</span>` },
-      { rot: 'Diagnóstico do Range', w: '30%', l: 1, cls: 'ativos', f: m => m.motivo },
-      { rot: 'Mov. p/ Enquadrar no Limite', w: '22%', f: m => `<b>${rsDG(m.deltaMin)}</b>` },
-      { rot: 'Mov. p/ Chegar ao Alvo', w: '22%', f: m => rsDG(m.deltaAlvo) },
-    ], movsEnquadramento) : '<p class="ok-txt" style="padding:10px 0;margin:0;">✔ <b>Carteira 100% enquadrada:</b> todas as classes estão dentro da banda de tolerância definida na política de investimentos.</p>';
-
-    let corpo = `<div class="dg-classe"><div class="dg-rosca">${rosca}</div><div><div class="box-k">Alocação Atual por Classe</div>${tabClasses}</div></div>
-      <div class="box-k bloco-dg">Política de Investimentos Definida <span class="bk-x">Parâmetros de Alocação e Faixas de Tolerância</span></div>${tabPolitica}
-      <div class="box-k bloco-dg">Movimentações para Enquadramento na Política <span class="bk-x">Cálculo de Rebalanceamento respeitando a Banda de Tolerância</span></div>${htmlMovs}`;
-
-    sec('Alocação por Classe Estratégica Vs Política de Investimentos', 'Comparativo da alocação real frente aos limites estipulados na política de investimentos e simulação de movimentos necessários para enquadramento.', corpo);
-  }
-
-  /* 02c — Visão de Risco de Crédito Vs Política de Investimentos */
-  grupo('risco_credito', 'Visão de Risco de Crédito vs. Política', true);
-  {
-    const pol = obterPoliticaDe(s);
-    const polCred = pol.credito || {};
-    
-    // Metade 1: Visão de Risco de Crédito Atual (com look-through)
-    const tabRiscoAtual = tabelaDG([
-      { rot: 'Risco de Crédito', w: '36%', l: 1, f: c => `<span class="nm">${esc(RISCO_CREDITO[c.k] || c.k)}</span>` },
-      { rot: 'Ativos Principais', w: '34%', l: 1, cls: 'ativos', f: c => listaNomes(c.itens, 2) },
-      { rot: 'Valor (R$)', w: '18%', f: c => rsDG(c.v) },
-      { rot: '% cart.', w: '12%', f: c => pcT(c.v) },
-    ], cps, ['TOTAL', `${cps.length} categorias`, rsDG(total), '100,00%']);
-
-    // Metade 2: Política de Investimentos para Risco de Crédito
-    const linhasPolCred = cps.map(c => {
-      const pReg = polCred[c.k] || { min: 0, alvo: c.v / total, max: 0.25 };
-      const pctAtual = c.v / total;
-      let status = 'Enquadrado', statusCls = 'st-ok';
-      if (pctAtual < pReg.min - 0.0001) { status = 'Abaixo do Mín'; statusCls = 'st-al'; }
-      else if (pctAtual > pReg.max + 0.0001) { status = 'Acima do Máx'; statusCls = 'st-er'; }
-      return { c, pReg, pctAtual, status, statusCls };
-    });
-
-    const tabPoliticaCred = tabelaDG([
-      { rot: 'Categoria de Risco', w: '34%', l: 1, f: r => `<span class="nm">${esc((RISCO_CREDITO[r.c.k] || r.c.k).replace('Risco ', ''))}</span>` },
-      { rot: 'Mín', w: '12%', f: r => pcDG(r.pReg.min) },
-      { rot: 'Alvo', w: '12%', f: r => pcDG(r.pReg.alvo) },
-      { rot: 'Máx', w: '12%', f: r => pcDG(r.pReg.max) },
-      { rot: 'Atual', w: '14%', f: r => pcDG(r.pctAtual) },
-      { rot: 'Status', w: '16%', l: 1, f: r => `<span class="${r.statusCls}">${r.status}</span>` },
-    ], linhasPolCred);
-
-    // Abaixo: Distância da Política considerando o Range de Atuação
-    const gaps = linhasPolCred.map(r => {
-      let gapPct = 0;
-      let gapTipo = 'Enquadrado';
-      let gapCls = 'st-ok';
-      if (r.pctAtual > r.pReg.max + 0.0001) {
-        gapPct = subPrecisa(r.pctAtual, r.pReg.max);
-        gapTipo = 'Excesso de Risco';
-        gapCls = 'st-er';
-      } else if (r.pctAtual < r.pReg.min - 0.0001) {
-        gapPct = subPrecisa(r.pctAtual, r.pReg.min);
-        gapTipo = 'Déficit de Alocação';
-        gapCls = 'st-al';
-      }
-      const gapValor = multPrecisa(gapPct, total);
-      return { ...r, gapPct, gapValor, gapTipo, gapCls };
-    });
-
-    const tabGap = tabelaDG([
-      { rot: 'Categoria de Risco', w: '30%', l: 1, f: g => `<span class="nm">${esc(RISCO_CREDITO[g.c.k] || g.c.k)}</span>` },
-      { rot: 'Faixa Aceita (Min–Máx)', w: '22%', f: g => `${pcDG(g.pReg.min)} a ${pcDG(g.pReg.max)}` },
-      { rot: 'Posição Atual', w: '16%', f: g => `${pcDG(g.pctAtual)} (${rsDG(g.c.v)})` },
-      { rot: 'Distância da Banda', w: '18%', f: g => `<span class="${g.gapCls}"><b>${g.gapPct === 0 ? '0,0%' : (g.gapPct > 0 ? '+' : '') + pcDG(g.gapPct)}</b></span>` },
-      { rot: 'Impacto Financeiro', w: '14%', f: g => g.gapValor === 0 ? '—' : rsDG(Math.abs(g.gapValor)) },
-    ], gaps);
-
-    let corpo = `<div class="dg-2col">
-      <div><div class="box-k">Visão de Risco de Crédito (Look-Through) <span class="bk-x">De quem é o risco de fato</span></div>${tabRiscoAtual}</div>
-      <div><div class="box-k">Política de Investimentos de Crédito <span class="bk-x">Limites e Alvos Estabelecidos</span></div>${tabPoliticaCred}</div>
-    </div>
-    <div class="box-k bloco-dg">Distância da Política (Range de Atuação) <span class="bk-x">Gap financeiro e percentual em relação aos limites aceitos</span></div>${tabGap}`;
-
-    sec('Visão de Risco de Crédito vs. Política de Investimentos', 'Análise de risco de crédito com look-through em fundos (incluindo Ativos Reais: Tijolo e Participações Societárias), comparado à política de investimentos e distância das bandas.', corpo);
+  /* 02b — Contraparte (só com 2+ instituições; com uma, a contraparte fica na seção 01) */
+  if (multiInst) {
+    grupo('contraparte', 'Contraparte');
+    const textos = [
+      `${esc(CONTRAPARTES[cps[0].k])} é a maior contraparte, com ${rsDG(cps[0].v)} (${pcT(cps[0].v)}).`,
+      `A custódia em ${insts.length} instituições não muda de quem é o risco: um CDB é risco do banco emissor, onde quer que esteja custodiado.`,
+    ];
+    sec('Contraparte', 'De quem é o risco de cada real, independentemente de onde está custodiado.',
+      `<div class="box-k">Visão por contraparte <span class="bk-x">de quem é o risco</span></div>${tabCpInst}` + obsDG(textos, 'Leitura', 3));
   }
 
   /* 03 — Detalhamento das classes */
@@ -944,31 +693,12 @@ export function renderDiag(s: any, P: any[]) {
   /* 06 — Liquidez e vencimentos */
   grupo('liquidez', 'Liquidez e vencimentos');
   {
-    const formatarJanela = (k: string) => {
-      if (JANELAS[k]) return JANELAS[k];
-      const m = k.match(/^d(\d+)$/i);
-      if (m) return `Resgate D+${m[1]}`;
-      if (k === 'resg_esp') return 'Resgate sob regulamento';
-      return k;
-    };
-
-    const ordemJanela = (k: string) => {
-      if (k === 'dia') return 0;
-      if (k === 'bolsa') return 2;
-      const m = k.match(/^d(\d+)$/i);
-      if (m) return 1000 + parseInt(m[1], 10);
-      if (k === 'prev') return 5000;
-      if (k === 'cot' || k === 'resg_esp') return 9000;
-      if (k === 'venc') return 10000;
-      return 8000;
-    };
-
-    const jan = agruparDG(L, x => x.janela).sort((a, b) => ordemJanela(a.k) - ordemJanela(b.k));
+    const ordemJ = Object.keys(JANELAS);
+    const jan = agruparDG(L, x => x.janela).sort((a, b) => ordemJ.indexOf(a.k) - ordemJ.indexOf(b.k));
     let corpo = `<div class="box-k">Distribuição por janela de liquidez</div>` + tabelaDG([
-      { rot: 'Janela', w: '24%', l: 1, f: j => `<span class="nm">${esc(formatarJanela(j.k))}</span>` }, { rot: 'Valor (R$)', w: '18%', f: j => rsDG(j.v) },
+      { rot: 'Janela', w: '24%', l: 1, f: j => `<span class="nm">${esc(JANELAS[j.k])}</span>` }, { rot: 'Valor (R$)', w: '18%', f: j => rsDG(j.v) },
       { rot: '% carteira', w: '12%', f: j => pcT(j.v) }, { rot: 'Composição', w: '46%', l: 1, cls: 'ativos', f: j => listaNomes(j.itens) },
     ], jan, ['TOTAL', rsDG(total), '100,00%', '']);
-
     const venc = L.filter(x => x.direto && x.p.vencimento instanceof Date && x.classe !== 'Caixa' && x.janela !== 'dia').sort((a, b) => a.p.vencimento - b.p.vencimento);
     const vV = somaLista(venc, x => x.v);
     if (venc.length) {
@@ -978,42 +708,20 @@ export function renderDiag(s: any, P: any[]) {
         { rot: 'Vencimento', w: '10%', f: x => x.p.vencimento.getFullYear() }, { rot: 'Valor (R$)', w: '16%', f: x => rsDG(x.v) }, { rot: '% cart.', w: '8%', f: x => pcT(x.v) },
       ], venc, ['COM VENCIMENTO DEFINIDO', ...(multi ? [''] : []), `${venc.length} ${venc.length === 1 ? 'papel' : 'papéis'}`, Math.min(...anos) === Math.max(...anos) ? Math.min(...anos) : `${Math.min(...anos)}–${Math.max(...anos)}`, rsDG(vV), pcT(vV)]);
     }
-
-    const fundos = L.filter(x => !x.direto && x.classe !== 'Caixa' && x.janela !== 'dia').sort((a, b) => ordemJanela(a.janela) - ordemJanela(b.janela));
-    const vF = somaLista(fundos, x => x.v);
-    if (fundos.length) {
-      corpo += `<div class="box-k bloco-dg">Fundos de investimento — Cronograma de resgate e liquidação</div>` + tabelaDG([
-        { rot: 'Fundo', w: '36%', l: 1, f: x => `<span class="nm">${esc(x.nome)}</span>` },
-        ...colTit,
-        { rot: 'Gestora', w: '20%', l: 1, f: x => esc(x.ge) },
-        { rot: 'Prazo de Resgate', w: '16%', f: x => {
-            const tag = x.p.liquidez || formatarJanela(x.janela).replace('Resgate ', '');
-            return `<span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:4px;font-weight:600;font-size:10px;">${esc(tag)}</span>`;
-          }
-        },
-        { rot: 'Valor (R$)', w: '16%', f: x => rsDG(x.v) },
-        { rot: '% cart.', w: '12%', f: x => pcT(x.v) },
-      ], fundos, ['TOTAL EM FUNDOS', ...(multi ? [''] : []), `${fundos.length} fundos`, '—', rsDG(vF), pcT(vF)]);
-    }
-
     const vJ = ks => somaLista(jan.filter(j => ks.includes(j.k)), j => j.v);
-    const dia = vJ(['dia']), bolsa = vJ(['bolsa']), prev = vJ(['prev']), cot = vJ(['cot', 'resg_esp']), ateV = vJ(['venc']);
-    const fundosComPrazo = jan.filter(j => /^d\d+$/i.test(j.k));
-    const vFundosPrazo = somaLista(fundosComPrazo, j => j.v);
-
+    const dia = vJ(['dia']), bolsa = vJ(['bolsa']), prev = vJ(['prev']), cot = vJ(['cot']), ateV = vJ(['venc']);
     const temLiq = [
       `Somando liquidez diária e ativos listados em bolsa, ${rsDG(dia + bolsa)} (${pcT(dia + bolsa)}) viram caixa em até cinco dias úteis.`,
-      vFundosPrazo ? `${rsDG(vFundosPrazo)} (${pcT(vFundosPrazo)}) estão em fundos com prazos de resgate conhecidos e mapeados pelo Fund Guide BTG (${fundosComPrazo.map(f => formatarJanela(f.k)).join(', ')}).` : '',
       prev ? `A previdência (${rsDG(prev)}, ${pcT(prev)}) se resgata em poucos dias, mas o resgate tem efeito tributário e de planejamento: não é liquidez de uso corrente.` : '',
       notaTransito,
     ];
     const semLiq = [
-      cot ? `${rsDG(cot)} (${pcT(cot)}) estão em fundos com cotização sob regulamento fechado (FIPs ou veículos ilíquidos que devolvem apenas por amortização).` : '',
+      cot ? `${rsDG(cot)} (${pcT(cot)}) estão em fundos com cotização própria (FIPs, FIDCs, multimercados e crédito): o prazo de resgate depende de cada regulamento, e alguns só devolvem por amortização.` : '',
       ateV ? `Os papéis de renda fixa direta e COE somam ${rsDG(ateV)} (${pcT(ateV)}) e, sem mercado secundário garantido, são posições para carregar até o vencimento.` : '',
     ];
-    corpo += `<div class="dg-2col bloco-dg"><div>${obsDG(temLiq, 'Prazos de resgate e liquidez')}</div><div>${obsDG(semLiq, 'Vencimento e carência')}</div></div>`;
+    corpo += `<div class="dg-2col bloco-dg"><div>${obsDG(temLiq, 'O que tem liquidez de curto prazo')}</div><div>${obsDG(semLiq, 'O que não tem')}</div></div>`;
     if (dia / total >= 0.1 && (cot + ateV) / total >= 0.25) corpo += obsDG([`A carteira tem dois extremos e pouco meio-termo: ${pcT(dia)} em liquidez imediata e ${pcT(cot + ateV)} em veículos com cotização própria ou vencimento.`]);
-    sec('Liquidez e Vencimentos', 'Em quanto tempo cada real pode virar caixa: prazos de resgate de fundos e vencimento de títulos.', corpo);
+    sec('Liquidez e Vencimentos', 'Em quanto tempo cada real pode virar caixa, e o que depende de cotização ou de vencimento.', corpo);
   }
 
   /* Offshore (seção 4.10 do padrão): só quando houver ativos no exterior com valor em dólar */
@@ -1073,7 +781,6 @@ export function renderDiag(s: any, P: any[]) {
 export function secoesRelatorio(sel: Set<string>): string {
   const caixa = document.createElement('div');
   caixa.innerHTML = [...$('#diag').querySelectorAll('.rel-sec')].filter(s => sel.has((s as HTMLElement).dataset.grupo || '')).map(s => s.outerHTML).join('');
-  caixa.querySelectorAll('.rel-sec').forEach(s => { (s as HTMLElement).style.display = ''; });
   caixa.querySelectorAll('[data-bloco]').forEach(b => {
     const g = (b.closest('.rel-sec') as HTMLElement)?.dataset?.grupo;
     if (!sel.has(`${g}:${(b as HTMLElement).dataset.bloco}`)) b.remove();
@@ -1095,39 +802,11 @@ export function gerarRelatorio() {
     const it = b || g;
     return `<label><input type="checkbox" data-k="${chave(g, b)}" ${it.padrao ? 'checked' : ''}><span>${esc(it.rot)}</span>${it.padrao ? '' : '<span class="tag-op">opcional</span>'}</label>`;
   };
-
-  const gSec1Classica = itens.find((x: any) => x.id === 'consolidacao');
-  const gSec1Integrada = itens.find((x: any) => x.id === 'consolidacao_integrada');
-  const outrosItens = itens.filter((x: any) => x.id !== 'consolidacao' && x.id !== 'consolidacao_integrada');
-
   dlg.innerHTML = `<form method="dialog" class="dlg dlg-rel">
     <div class="filtro">
       <h2>Montar relatório</h2>
       <p class="sec">Marque o que vai no PDF. Os itens padrão já vêm marcados; os opcionais podem ser incluídos.</p>
-      <div class="filtro-lista">
-        <div class="it-grupo it-sec1-choice" style="border: 1px solid #CBD6E3; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #F8FAFD;">
-          <div style="font-weight: 700; font-size: 11px; color: #0A1F44; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px;">Modelo da Seção 1 (Consolidação)</div>
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
-              <input type="radio" name="sec1_tipo" value="consolidacao" checked style="margin-top: 2px;">
-              <span><b>Modelo Clássico:</b> Custódia, Classes em barras e Maiores posições</span>
-            </label>
-            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
-              <input type="radio" name="sec1_tipo" value="consolidacao_integrada" style="margin-top: 2px;">
-              <span><b>Modelo Integrado:</b> Custódia, Rosca Donut &amp; Tabela de Classes <span class="tag-op" style="background:#0A1F44;color:#fff;margin-left:4px;">Novo</span></span>
-            </label>
-          </div>
-          <div id="sub-sec1-classica" style="margin-top: 8px; padding-left: 12px; border-top: 1px solid #E2EAF4; padding-top: 6px;">
-            ${gSec1Classica ? gSec1Classica.blocos.map((b: any) => `<div class="it-bloco">${linhaItem(gSec1Classica, b)}</div>`).join('') : ''}
-          </div>
-          <div id="sub-sec1-integrada" style="margin-top: 8px; padding-left: 12px; border-top: 1px solid #E2EAF4; padding-top: 6px;" hidden>
-            ${gSec1Integrada ? gSec1Integrada.blocos.map((b: any) => `<div class="it-bloco">${linhaItem(gSec1Integrada, b)}</div>`).join('') : ''}
-          </div>
-          <input type="checkbox" data-k="consolidacao" checked hidden>
-          <input type="checkbox" data-k="consolidacao_integrada" hidden>
-        </div>
-        ${outrosItens.map((g: any) => `<div class="it-grupo">${linhaItem(g)}${g.blocos.map((b: any) => `<div class="it-bloco">${linhaItem(g, b)}</div>`).join('')}</div>`).join('')}
-      </div>
+      <div class="filtro-lista">${itens.map((g: any) => `<div class="it-grupo">${linhaItem(g)}${g.blocos.map((b: any) => `<div class="it-bloco">${linhaItem(g, b)}</div>`).join('')}</div>`).join('')}</div>
       <div class="paginas" id="rel-paginas"></div>
       <div class="dlg-botoes" style="flex-wrap:wrap">
         <button type="button" class="btn" id="rel-padrao">Restaurar padrão</button>
@@ -1150,8 +829,8 @@ export function gerarRelatorio() {
   };
   let pos = 0;
   const atualizar = () => {
-    dlg.querySelectorAll('.it-grupo:not(.it-sec1-choice)').forEach(g => {
-      const on = (g.querySelector(':scope > label input') as HTMLInputElement)?.checked;
+    dlg.querySelectorAll('.it-grupo').forEach(g => {
+      const on = (g.querySelector(':scope > label input') as HTMLInputElement).checked;
       g.querySelectorAll('.it-bloco input').forEach(c => { (c as HTMLInputElement).disabled = !on; });
     });
     try { pos = ifr.contentWindow?.scrollY || 0; } catch { pos = 0; }
@@ -1166,34 +845,6 @@ export function gerarRelatorio() {
     } catch { /* prévia sem acesso: segue sem a contagem */ }
   });
   dlg.querySelector('.filtro-lista')?.addEventListener('change', atualizar);
-
-  const radsSec1 = dlg.querySelectorAll('input[name="sec1_tipo"]');
-  radsSec1.forEach(rInput => {
-    rInput.addEventListener('change', (e: Event) => {
-      const v = (e.target as HTMLInputElement).value;
-      const chkClassica = dlg.querySelector('input[data-k="consolidacao"]') as HTMLInputElement;
-      const chkIntegrada = dlg.querySelector('input[data-k="consolidacao_integrada"]') as HTMLInputElement;
-      const chkClasses = dlg.querySelector('input[data-k="classes"]') as HTMLInputElement;
-      const subClassica = dlg.querySelector('#sub-sec1-classica') as HTMLElement;
-      const subIntegrada = dlg.querySelector('#sub-sec1-integrada') as HTMLElement;
-
-      if (v === 'consolidacao_integrada') {
-        if (chkClassica) chkClassica.checked = false;
-        if (chkIntegrada) chkIntegrada.checked = true;
-        if (chkClasses) chkClasses.checked = false; // Donut e Classes já estão na Seção 1 Integrada
-        if (subClassica) subClassica.hidden = true;
-        if (subIntegrada) subIntegrada.hidden = false;
-      } else {
-        if (chkClassica) chkClassica.checked = true;
-        if (chkIntegrada) chkIntegrada.checked = false;
-        if (chkClasses) chkClasses.checked = true;
-        if (subClassica) subClassica.hidden = false;
-        if (subIntegrada) subIntegrada.hidden = true;
-      }
-      atualizar();
-    });
-  });
-
   const aoX = (e: MessageEvent) => {
     if (e.source !== ifr.contentWindow || !e.data?.tirarRel) return;
     const c = dlg.querySelector(`input[data-k="${CSS.escape(e.data.tirarRel)}"]`) as HTMLInputElement;
@@ -1204,23 +855,10 @@ export function gerarRelatorio() {
   const padraoBtn = $('#rel-padrao') as HTMLElement;
   if (padraoBtn) {
     padraoBtn.onclick = () => {
-      const radClassica = dlg.querySelector('input[name="sec1_tipo"][value="consolidacao"]') as HTMLInputElement;
-      if (radClassica) radClassica.checked = true;
-      const chkClassica = dlg.querySelector('input[data-k="consolidacao"]') as HTMLInputElement;
-      if (chkClassica) chkClassica.checked = true;
-      const chkIntegrada = dlg.querySelector('input[data-k="consolidacao_integrada"]') as HTMLInputElement;
-      if (chkIntegrada) chkIntegrada.checked = false;
-      const subClassica = dlg.querySelector('#sub-sec1-classica') as HTMLElement;
-      const subIntegrada = dlg.querySelector('#sub-sec1-integrada') as HTMLElement;
-      if (subClassica) subClassica.hidden = false;
-      if (subIntegrada) subIntegrada.hidden = true;
-
       dlg.querySelectorAll('input[data-k]').forEach(c => {
         const input = c as HTMLInputElement;
         const [g, b] = (input.dataset.k || '').split(':'), gr = itens.find((x: any) => x.id === g);
-        if (g === 'consolidacao') input.checked = b ? gr?.blocos.find((x: any) => x.id === b)?.padrao : true;
-        else if (g === 'consolidacao_integrada') input.checked = b ? gr?.blocos.find((x: any) => x.id === b)?.padrao : false;
-        else input.checked = b ? gr?.blocos.find((x: any) => x.id === b)?.padrao : gr?.padrao;
+        input.checked = b ? gr?.blocos.find((x: any) => x.id === b)?.padrao : gr?.padrao;
       });
       atualizar();
     };

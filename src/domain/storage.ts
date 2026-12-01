@@ -1,6 +1,6 @@
 import { S } from './state';
-import { CHAVE_FONTES, CHAVE_HIST, CHAVE_POLITICAS, CHAVE_PASTA, CHAVE_USUARIO, CHAVE_BASE_BTG, CHAVE_FAIXAS_BASE, CHAVE_FUND_GUIDE } from './constants';
-import { FonteExtrato, PoliticaInvestimento } from '../types';
+import { CHAVE_FONTES, CHAVE_HIST, CHAVE_PASTA, CHAVE_USUARIO } from './constants';
+import { FonteExtrato } from '../types';
 
 const memoriaLocal = new Map<string, any>();
 
@@ -106,29 +106,6 @@ export async function restaurarFontes(): Promise<boolean> {
   return true;
 }
 
-export async function salvarPoliticas() {
-  const dados = [...S.politicasPorConta.entries()];
-  memoriaLocal.set(CHAVE_POLITICAS, dados);
-  await gravarIDB(CHAVE_POLITICAS, dados);
-}
-
-export async function restaurarPoliticas() {
-  let dados = await lerIDB(CHAVE_POLITICAS, null);
-  if (!dados) dados = lerLocal(CHAVE_POLITICAS, []);
-  if (Array.isArray(dados) && dados.length) {
-    S.politicasPorConta = new Map(dados);
-  }
-}
-
-export function obterPoliticaDe(s: any): PoliticaInvestimento {
-  if (!s) return {};
-  const contas: string[] = s.tipo === 'familia' ? s.contas : s.tipo === 'cliente' ? s.contas : [s.key];
-  for (const c of contas) {
-    const p = S.politicasPorConta.get(c);
-    if (p) return p;
-  }
-  return {};
-}
 
 export function donoPorPasta(): Record<string, string> {
   try {
@@ -144,48 +121,4 @@ export function lembrarDonoPasta(chave: string, contaFull: string) {
   try {
     localStorage.setItem(CHAVE_PASTA, JSON.stringify(m));
   } catch {}
-}
-
-export async function salvarBaseBtg() {
-  memoriaLocal.set(CHAVE_BASE_BTG, S.baseBtg);
-  await gravarIDB(CHAVE_BASE_BTG, S.baseBtg);
-}
-
-export async function restaurarBaseBtg() {
-  let dados = await lerIDB(CHAVE_BASE_BTG, null);
-  if (!dados) dados = lerLocal(CHAVE_BASE_BTG, []);
-  if (Array.isArray(dados) && dados.length) {
-    S.baseBtg = dados;
-    return true;
-  }
-  return false;
-}
-
-export async function salvarFaixasBase() {
-  memoriaLocal.set(CHAVE_FAIXAS_BASE, S.faixasBase);
-  await gravarIDB(CHAVE_FAIXAS_BASE, S.faixasBase);
-}
-
-export async function restaurarFaixasBase() {
-  let dados = await lerIDB(CHAVE_FAIXAS_BASE, null);
-  if (!dados) dados = lerLocal(CHAVE_FAIXAS_BASE, null);
-  if (Array.isArray(dados) && dados.length) {
-    S.faixasBase = dados;
-  }
-}
-
-export async function salvarFundGuide(itens: any[]) {
-  memoriaLocal.set(CHAVE_FUND_GUIDE, itens);
-  await gravarIDB(CHAVE_FUND_GUIDE, itens);
-}
-
-export async function restaurarFundGuide(): Promise<boolean> {
-  let dados = await lerIDB(CHAVE_FUND_GUIDE, null);
-  if (!dados) dados = lerLocal(CHAVE_FUND_GUIDE, null);
-  if (Array.isArray(dados) && dados.length > 0) {
-    const { atualizarFundGuide } = await import('../parsers/fund-guide');
-    atualizarFundGuide(dados);
-    return true;
-  }
-  return false;
 }
