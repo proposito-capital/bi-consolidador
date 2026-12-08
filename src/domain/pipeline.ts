@@ -1,8 +1,8 @@
 import { S } from './state';
-import { montarPosicao } from '../parsers/btg';
+import { montarPosicao, data } from '../parsers/btg';
 import { montarClientes } from './calculations';
 import { somaLista } from './precision';
-import { numero, chaveConta, inteiro, brl } from '../components/formatters';
+import { numero, chaveConta, inteiro, brl, dataBR } from '../components/formatters';
 import { salvarFontes, registrar, usuario } from './storage';
 import { $ } from '../components/dom';
 import type { FonteExtrato, Posicao } from '../types';
@@ -59,6 +59,39 @@ export function removerFonte(id: string) {
     return;
   }
   recalcular();
+}
+
+// Planilha do BTG com 2+ escritórios (ex.: assessoria + carteira administrada): tira só a de um escritório
+export function removerPlanilhaBTG(escritorio: string) {
+  const f = S.fontes.get('BTG');
+  if (!f) return;
+  const fica = (f.registros as any[]).filter(r => String(r.escritorio ?? '').trim() !== escritorio);
+  if (!fica.length) return removerFonte('BTG');
+  const arquivos = { ...(f.arquivos || {}) };
+  const saiu = arquivos[escritorio] || escritorio;
+  delete arquivos[escritorio];
+  const nomes = [...new Set(Object.values(arquivos))].filter(Boolean);
+  const ds = fica.map(r => data(r.data)).filter(Boolean) as Date[];
+  Object.assign(f, {
+    registros: fica,
+    arquivos,
+    arquivo: nomes.join(' + ') || f.arquivo,
+    rotulo: `${new Set(fica.map(r => r.conta)).size} contas`,
+    total: somaLista(fica, r => numero(r.bruto) || 0),
+    dataRef: ds.length ? dataBR(new Date(Math.max(...ds.map(d => +d)))) : f.dataRef
+  });
+  registrar('Fonte removida', `BTG · ${escritorio} · ${saiu}`);
+  salvarFontes();
+  recalcular();
+}
+
+// Tira tudo o que foi carregado (planilhas e extratos)
+export function removerTudo() {
+  const n = [...S.fontes.keys()].filter(k => k !== 'EXEMPLO').length;
+  if (n) registrar('Fonte removida', `Todos os extratos e planilhas (${n})`);
+  S.fontes.clear();
+  salvarFontes();
+  location.reload();
 }
 
 export function recalcular() {

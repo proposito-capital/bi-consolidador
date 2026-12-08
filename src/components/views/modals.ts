@@ -1,14 +1,15 @@
 import * as XLSX from 'xlsx';
 import { $ } from '../dom';
-import { esc, norm, num, brl, brlCurto, chaveConta, pct, nomeProprio, nomeRepetido, rotuloContas, soPrimeiroNome } from '../formatters';
+import { esc, norm, num, brl, brlCurto, chaveConta, pct, nomeProprio, nomeRepetido, rotuloContas, soPrimeiroNome, dataBR, numero } from '../formatters';
 import { somaLista, somaPrecisa, multPrecisa, arredondarFinanceiro } from '../../domain/precision';
 import { S } from '../../domain/state';
 import { cadastroDe, nomesFamilias, associacoesNovas, clienteDaConta } from '../../domain/calculations';
 import { contasSel } from '../../domain/simulator';
-import { recalcular, removerFonte } from '../../domain/pipeline';
+import { recalcular, removerFonte, removerPlanilhaBTG, removerTudo } from '../../domain/pipeline';
 import { registrar, gravarLocal, lerLocal } from '../../domain/storage';
 import { CHAVE_CAD, CHAVE_HIST, CHAVE_USUARIO, CHAVE_VERSAO, VERSOES_BI, VERSAO_BI } from '../../domain/constants';
 import { buscarPtax } from '../../parsers/nomad';
+import { data } from '../../parsers/btg';
 import { processarArquivos, atualizarComPasta, setModalDonoHandler } from '../../parsers/pasta';
 import type { ExtratoLido, ExtratoRegistro } from '../../types';
 
@@ -432,6 +433,17 @@ export function abrirExtratos() {
 
   const cab =
     '<tr><th>Instituição</th><th>Conta</th><th>Arquivo</th><th>Posição de</th><th>Carregado em</th><th class="n">Valor</th><th></th></tr>';
+  // Uma linha por planilha quando há mais de um escritório (assessoria + carteira administrada)
+  const escrs = btg ? [...new Set((btg.registros as any[]).map(r => String(r.escritorio ?? '').trim()).filter(Boolean))] : [];
+  const linhasEscritorio = btg && escrs.length > 1
+    ? escrs.map(e => {
+        const rs = (btg.registros as any[]).filter(r => String(r.escritorio ?? '').trim() === e);
+        const ds = rs.map(r => data(r.data)).filter(Boolean) as Date[];
+        return `<tr><td>&nbsp;&nbsp;↳ ${esc(e)}</td><td>${new Set(rs.map(r => r.conta)).size} contas</td><td class="sec">${esc(btg.arquivos?.[e] || '–')}</td>
+        <td>${ds.length ? esc(dataBR(new Date(Math.max(...ds.map(d => +d))))) : '–'}</td><td>${esc(quando(btg))}</td><td class="n">${esc(brl(somaLista(rs, r => numero(r.bruto) || 0)))}</td>
+        <td class="n"><button type="button" class="btn-link" data-rm-esc="${esc(e)}">Remover</button></td></tr>`;
+      }).join('')
+    : '';
   const linhaBtg = btg
     ? `<tr class="ext-cli"><td colspan="7">Planilha diária do BTG<small>base de todos os clientes · ${esc(
         btg.rotulo || ''
@@ -439,7 +451,7 @@ export function abrirExtratos() {
     <tr class="ext-btg"><td><b>BTG</b></td><td>${esc(btg.rotulo || '')}</td><td class="sec">${esc(
         btg.arquivo || '–'
       )}</td><td>${esc(btg.dataRef || '–')}</td><td>${esc(quando(btg))}</td><td class="n">${esc(brl(btg.total))}</td>
-    <td class="n" style="white-space:nowrap"><button type="button" class="btn-link" id="ext-atualizar">Atualizar com a pasta</button> · <button type="button" class="btn-link" data-subst="BTG">Substituir</button> · <button type="button" class="btn-link" data-rm="BTG">Remover</button></td></tr>`
+    <td class="n" style="white-space:nowrap"><button type="button" class="btn-link" id="ext-atualizar">Atualizar com a pasta</button> · <button type="button" class="btn-link" data-subst="BTG">Substituir</button> · <button type="button" class="btn-link" data-rm="BTG">Remover</button></td></tr>${linhasEscritorio}`
     : '';
   const linhaPlanilhas = planilhas.map(f => `<tr class="ext-cli"><td colspan="7">Planilha de ${esc(f.inst)}<small>${esc(f.rotulo || '')} · ${esc(brl(f.total))}</small></td></tr>
     <tr class="ext-btg"><td><b>${esc(f.inst)}</b></td><td>${esc(f.rotulo || '')}</td><td class="sec">${esc(f.arquivo || '–')}</td><td>${esc(f.dataRef || '–')}</td><td>${esc(quando(f))}</td><td class="n">${esc(brl(f.total))}</td>
@@ -467,7 +479,7 @@ export function abrirExtratos() {
         : '<p class="sec" style="margin-top:10px">Nenhum extrato de outra instituição carregado.</p>'
     }
     <p class="sec" style="font-size:12px;margin-top:8px">Substituir: anexe o extrato novo da mesma instituição e conta (ex.: Safra de setembro no lugar do de agosto); o anterior sai e fica registrado no histórico.</p>
-    <div class="dlg-botoes"><button type="button" class="btn" id="ext-anexar">+ Anexar extrato</button><button value="ok" class="btn btn-pri">Fechar</button></div>
+    <div class="dlg-botoes">${fs.length ? '<button type="button" class="btn" id="ext-rm-tudo" style="margin-right:auto">Remover tudo</button>' : ''}<button type="button" class="btn" id="ext-anexar">+ Anexar extrato</button><button value="ok" class="btn btn-pri">Fechar</button></div>
   </form>`;
 
   $('#ext-busca')?.addEventListener('input', e => {
@@ -496,6 +508,14 @@ export function abrirExtratos() {
   dlg.querySelector('tbody')?.addEventListener('click', async e => {
     const s = (e.target as HTMLElement).closest('[data-subst]') as HTMLElement;
     const r = (e.target as HTMLElement).closest('[data-rm]') as HTMLElement;
+    const re = (e.target as HTMLElement).closest('[data-rm-esc]') as HTMLElement;
+    if (re) {
+      if (confirm(`Remover a planilha de ${re.dataset.rmEsc} do painel? A do outro escritório continua. (O arquivo na pasta não é apagado.)`)) {
+        dlg.close();
+        removerPlanilhaBTG(re.dataset.rmEsc!);
+      }
+      return;
+    }
     if (s) {
       dlg.close();
       await anexarExtrato({ inst: s.dataset.subst });
@@ -508,6 +528,10 @@ export function abrirExtratos() {
     }
   });
 
+  const tudoBtn = $('#ext-rm-tudo');
+  if (tudoBtn) tudoBtn.onclick = () => {
+    if (confirm('Remover do painel TODAS as planilhas e extratos carregados? (Os arquivos na pasta não são apagados.)')) { dlg.close(); removerTudo(); }
+  };
   const anexarBtn = $('#ext-anexar');
   if (anexarBtn) anexarBtn.onclick = async () => { dlg.close(); await anexarExtrato(); };
   const atualBtn = $('#ext-atualizar');

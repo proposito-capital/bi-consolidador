@@ -62,6 +62,9 @@ export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
 
 export const VERSOES_BI = [
+  { versao: '2026.12.08b', data: '2026-12-08', autor: 'Vinicius + Claude', mudancas: [
+    'Janela "Extratos": com as planilhas do BTG de dois escritórios, cada uma tem o seu botão Remover; novo botão "Remover tudo".',
+  ] },
   { versao: '2026.12.08', data: '2026-12-08', autor: 'Vinicius + Claude', mudancas: [
     'Planilhas de posição do BTG de escritórios diferentes (ex.: assessoria e carteira administrada) ficam juntas no B.I.; a do mesmo escritório substitui a anterior, e conta que aparece nas duas usa a planilha mais recente.',
   ] },
