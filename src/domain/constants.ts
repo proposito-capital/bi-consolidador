@@ -62,6 +62,9 @@ export const CHAVE_USUARIO = 'bi-base-clientes:usuario';
 export const CHAVE_VERSAO = 'bi-base-clientes:versao-vista';
 
 export const VERSOES_BI = [
+  { versao: '2026.12.08', data: '2026-12-08', autor: 'Vinicius + Claude', mudancas: [
+    'Planilhas de posição do BTG de escritórios diferentes (ex.: assessoria e carteira administrada) ficam juntas no B.I.; a do mesmo escritório substitui a anterior, e conta que aparece nas duas usa a planilha mais recente.',
+  ] },
   { versao: '2026.12.01e', data: '2026-12-01', autor: 'Vinicius + Claude', mudancas: [
     'Planilha de posição de outra instituição (coluna "Instituição", ex.: debêntures privadas) entra ao lado da planilha do BTG, sem substituí-la.',
     'Ativos em alerta: Rhino e ABM Partnership (devedores das debêntures privadas) também contam.',

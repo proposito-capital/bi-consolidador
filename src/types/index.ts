@@ -55,6 +55,7 @@ export interface FonteExtrato {
   contaBTG?: string;
   combinado?: boolean;
   modelo?: string;
+  arquivos?: Record<string, string>;  // planilha do BTG: arquivo de cada escritório (ex.: assessoria + carteira administrada)
 }
 
 export interface Cliente {

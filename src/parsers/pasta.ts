@@ -167,13 +167,43 @@ export function incluirMacro(regs: any[], nomeArq: string) {
   // Planilha no mesmo formato, mas de outra instituição (ex.: debêntures privadas): entra como fonte própria, ao lado da do BTG
   const insts = [...new Set(regs.map(r => String(r.instituicao ?? '').trim()).filter(Boolean))];
   const outra = insts.length > 0 && insts.every(i => norm(i) !== 'btg') ? insts.join(' + ') : null;
+  let registros = regs;
+  let arquivos: Record<string, string> | undefined;
+  let datas = ds;
+  if (!outra) {
+    // Planilhas do BTG de escritórios diferentes (ex.: assessoria + carteira administrada) ficam juntas;
+    // a do mesmo escritório substitui a anterior. Conta nas duas: vale a planilha mais recente.
+    const escr = (r: any) => String(r.escritorio ?? '').trim();
+    const novos = new Set(regs.map(escr).filter(Boolean));
+    const antes = S.fontes.get('BTG');
+    let mantidos = novos.size && antes ? (antes.registros as any[]).filter(r => escr(r) && !novos.has(escr(r))) : [];
+    if (mantidos.length) {
+      const maior = (rs: any[]) => Math.max(0, ...rs.map(r => +(data(r.data) || 0)));
+      if (maior(regs) >= maior(mantidos)) {
+        const cs = new Set(regs.map(r => chaveConta(r.conta)));
+        mantidos = mantidos.filter(r => !cs.has(chaveConta(r.conta)));
+      } else {
+        const cs = new Set(mantidos.map(r => chaveConta(r.conta)));
+        registros = regs.filter(r => !cs.has(chaveConta(r.conta)));
+      }
+      const ficam = new Set(mantidos.map(escr));
+      arquivos = Object.fromEntries(Object.entries(antes!.arquivos || {}).filter(([e]) => ficam.has(e)));
+      for (const e of ficam) if (!arquivos[e]) arquivos[e] = antes!.arquivo || '';
+      registros = [...registros, ...mantidos];
+      datas = registros.map(r => data(r.data)).filter(Boolean) as Date[];
+    }
+    arquivos = { ...(arquivos || {}) };
+    for (const e of novos) arquivos[e] = nomeArq;
+  }
+  const nomes = arquivos ? [...new Set(Object.values(arquivos))].filter(Boolean) : [];
   adicionarFonte({
     id: outra ? 'POS|' + outra : 'BTG',
     inst: outra || 'BTG',
-    rotulo: `${new Set(regs.map(r => r.conta)).size} contas`,
-    arquivo: nomeArq,
-    registros: regs,
-    dataRef: ds.length ? dataBR(new Date(Math.max(...ds.map(d => +d)))) : null
+    rotulo: `${new Set(registros.map(r => r.conta)).size} contas`,
+    arquivo: nomes.length > 1 ? nomes.join(' + ') : nomeArq,
+    arquivos,
+    registros,
+    dataRef: datas.length ? dataBR(new Date(Math.max(...datas.map(d => +d!)))) : null
   });
 }
 
